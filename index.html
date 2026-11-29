@@ -88,6 +88,9 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
 .prow .tr{height:18px;background:var(--soft);border-radius:9px;overflow:hidden}
 .prow .tr i{display:block;height:100%;background:var(--sun);border-radius:9px}
 .prow span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.confirm{margin-top:14px;padding:14px;border-radius:12px;background:color-mix(in srgb,var(--red) 12%,var(--card));border:1px solid color-mix(in srgb,var(--red) 40%,var(--line))}
+.confirm p{margin:0 0 10px;font-weight:700}
+.danger{background:var(--red);border-color:var(--red);color:#1a0d0a}
 .note{font-size:13px;color:var(--mute);margin-top:14px}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:rgba(23,19,30,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
 .tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;text-decoration:none;color:var(--mute);font-weight:800;font-size:13px;min-height:60px}
@@ -136,7 +139,12 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
     <div class="row" style="margin-top:14px"><button class="big" id="tsave" type="submit" style="width:auto;padding:0 28px;font-size:16px;min-height:50px">Add task</button><button class="link" type="button" id="tcancel" hidden>Cancel edit</button></div>
   </form>
   <div class="card"><ul class="list" id="tlist"></ul></div>
-  <p class="note">Sample tasks and history are made up so the mockup has something to show. "Start fresh" clears them both. Everything saves in this browser only. <button class="link" id="fresh" type="button">Start fresh</button> <button class="link" id="reset" type="button">Reset sample data</button></p>
+  <div class="card">
+    <div class="lbl">Your data</div>
+    <p class="meta" style="margin:6px 0 14px">Sample tasks and history are made up so the mockup has something to show. Everything saves in this browser only.</p>
+    <div class="row"><button class="btn" type="button" id="fresh">Start fresh</button><button class="btn" type="button" id="reset">Reset sample data</button></div>
+    <div class="confirm" id="confirm" hidden><p id="cmsg"></p><div class="row"><button class="btn danger" type="button" id="cyes">Yes</button><button class="btn" type="button" id="cno">Cancel</button></div></div>
+  </div>
 </div></section>
 
 <section class="view" id="v-stats"><div class="page">
@@ -303,11 +311,13 @@ $('tlist').onclick=e=>{
   if(d){const i=S.tasks.findIndex(t=>t.id==d.dataset.d),t=S.tasks[i];S.tasks.splice(i,1);save();renderAll();toast(`Removed "${t.name}"`,()=>{S.tasks.splice(i,0,t);save();renderAll()})}
   if(ed){const t=S.tasks.find(x=>x.id==ed.dataset.e);editId=t.id;$('tname').value=t.name;$('tmin').value=t.min;$('trep').checked=t.rep;$('tsave').textContent='Save changes';$('tcancel').hidden=false;$('tname').focus()}
 };
-let armed=false;
-$('reset').onclick=()=>{if(!armed){armed=true;$('reset').textContent='Tap again to reset everything';setTimeout(()=>{armed=false;$('reset').textContent='Reset sample data'},3000);return}S=seed();save();picked=null;armed=false;$('reset').textContent='Reset sample data';renderAll();toast('Sample data restored',null)};
 
-let armF=false;
-$('fresh').onclick=()=>{if(!armF){armF=true;$('fresh').textContent='Tap again to clear tasks and history';setTimeout(()=>{armF=false;$('fresh').textContent='Start fresh'},3000);return}S.tasks=[];S.log=[];save();picked=null;armF=false;$('fresh').textContent='Start fresh';renderAll();toast('Cleared. Add your first real task above.',null)};
+let onYes=null;
+function ask(msg,yes,fn){$('cmsg').textContent=msg;$('cyes').textContent=yes;onYes=fn;$('confirm').hidden=false;$('confirm').scrollIntoView({block:'nearest',behavior:'smooth'})}
+$('cno').onclick=()=>{$('confirm').hidden=true;onYes=null};
+$('cyes').onclick=()=>{const f=onYes;$('confirm').hidden=true;onYes=null;if(f){f();picked=null;resetTimer();save();renderAll();window.scrollTo({top:0,behavior:'smooth'})}};
+$('fresh').onclick=()=>ask('Clear all tasks and history? This can\'t be undone.','Yes, clear everything',()=>{S.tasks=[];S.log=[];toast('All clear. Add your first real task above.',null)});
+$('reset').onclick=()=>ask('Replace everything with the sample tasks and history?','Yes, load samples',()=>{S=seed();toast('Sample data restored',null)});
 
 /* ---------- stats tab ---------- */
 let range=7;
