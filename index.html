@@ -149,7 +149,7 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
     <div class="ppl" id="ppl"></div>
     <form id="pform" class="row" style="margin-top:12px;align-items:end"><label for="pname" style="flex:1 1 12em">Add someone<input type="text" id="pname" maxlength="16" placeholder="Name"></label><button class="btn" type="submit">Add</button></form>
   </div>
-  <p class="note">Sample tasks, names and history are made up so the mockup has something to show. Everything saves in this browser only. <button class="link" id="reset" type="button">Reset sample data</button></p>
+  <p class="note">Sample tasks, names and history are made up so the mockup has something to show. "Start fresh" clears the tasks and history but keeps your family names. Everything saves in this browser only. <button class="link" id="fresh" type="button">Start fresh</button> <button class="link" id="reset" type="button">Reset sample data</button></p>
 </div></section>
 
 <section class="view" id="v-stats"><div class="page">
@@ -328,6 +328,9 @@ $('ppl').onclick=e=>{const b=e.target.closest('[data-rp]');if(!b)return;const p=
 $('pform').onsubmit=e=>{e.preventDefault();const p=$('pname').value.trim();if(p&&!S.people.includes(p)&&p!=='Anyone'&&p!=='Everyone'){S.people.push(p);save();renderAll()}$('pname').value=''};
 let armed=false;
 $('reset').onclick=()=>{if(!armed){armed=true;$('reset').textContent='Tap again to reset everything';setTimeout(()=>{armed=false;$('reset').textContent='Reset sample data'},3000);return}S=seed();save();picked=null;armed=false;$('reset').textContent='Reset sample data';renderAll();toast('Sample data restored',null)};
+
+let armF=false;
+$('fresh').onclick=()=>{if(!armF){armF=true;$('fresh').textContent='Tap again to clear tasks and history';setTimeout(()=>{armF=false;$('fresh').textContent='Start fresh'},3000);return}S.tasks=[];S.log=[];save();picked=null;armF=false;$('fresh').textContent='Start fresh';renderAll();toast('Cleared. Add your first real task above.',null)};
 
 /* ---------- stats tab ---------- */
 let range=7;
