@@ -74,6 +74,14 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
 .list li{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .list li:last-child{border-bottom:0}
 .dot{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.opts{margin-top:14px;border:1px solid #3d3449;border-radius:12px;padding:0 14px}
+.opts summary{min-height:46px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:800;font-size:15px;list-style:none}
+.opts summary::-webkit-details-marker{display:none}
+.opts summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .2s}
+.opts[open] summary::after{transform:rotate(225deg)}
+.opts summary span{white-space:nowrap;font-weight:600;color:var(--sky);font-size:14px}
+.opts[open]{padding-bottom:14px}
+.opts .chk{margin-top:2px}
 .days{border:0;padding:0;margin:16px 0 0;min-width:0}
 .days legend{font-weight:800;font-size:14px;color:var(--mute);padding:0;margin-bottom:6px}
 .dayrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:6px}
@@ -152,8 +160,10 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
       <label class="nm" for="tname">Task<input type="text" id="tname" placeholder="e.g. Empty the dishwasher" maxlength="40" required></label>
       <label for="tmin">Minutes<input type="number" id="tmin" min="1" max="180" value="10" inputmode="numeric"></label>
     </div>
+    <details class="opts" id="topts"><summary>Repeat <span id="optsum">One-time task</span></summary>
     <label class="chk" for="trep" id="replbl"><input type="checkbox" id="trep"> Keep it on the wheel after it's done (repeats)</label>
     <fieldset class="days"><legend>Scheduled days (optional)</legend><div class="dayrow" id="tdays"></div><small class="meta" id="dayhint">Leave blank to keep it on the wheel every day. Pick days and it only shows up on those days, once each day.</small></fieldset>
+    </details>
     <div class="row" style="margin-top:14px"><button class="big" id="tsave" type="submit" style="width:auto;padding:0 28px;font-size:16px;min-height:50px">Add task</button><button class="link" type="button" id="tcancel" hidden>Cancel edit</button></div>
   </form>
   <div class="card"><ul class="list" id="tlist"></ul></div>
@@ -333,14 +343,14 @@ $('tform').onsubmit=e=>{
   if(editId){Object.assign(S.tasks.find(t=>t.id===editId)||{},v);editId=null}else S.tasks.push({id:++uid,place:S.wheel,...v});
   save();clearForm();renderAll();toast(`Saved "${name}"`,null);
 };
-function clearForm(){$('tform').reset();setDays([]);$('tmin').value=10;$('tsave').textContent='Add task';$('tcancel').hidden=true;editId=null}
+function clearForm(){$('tform').reset();setDays([]);$('topts').open=false;$('tmin').value=10;$('tsave').textContent='Add task';$('tcancel').hidden=true;editId=null}
 $('tcancel').onclick=clearForm;
 $('tlist').onclick=e=>{
   const d=e.target.closest('[data-d]'),ed=e.target.closest('[data-e]');
   if(d){const i=S.tasks.findIndex(t=>t.id==d.dataset.d),t=S.tasks[i];S.tasks.splice(i,1);save();renderAll();toast(`Removed "${t.name}"`,()=>{S.tasks.splice(i,0,t);save();renderAll()})}
   const mv=e.target.closest('[data-m]');
   if(mv){const t=S.tasks.find(x=>x.id==mv.dataset.m),to=t.place==='in'?'out':'in',from=t.place;if(editId===t.id)clearForm();t.place=to;save();renderAll();toast(`Moved "${t.name}" to the ${PLN[to].toLowerCase()} wheel`,()=>{t.place=from;save();renderAll()})}
-  if(ed){const t=S.tasks.find(x=>x.id==ed.dataset.e);editId=t.id;$('tname').value=t.name;$('tmin').value=t.min;$('trep').checked=t.rep;setDays(t.days||[]);$('tsave').textContent='Save changes';$('tcancel').hidden=false;$('tname').focus()}
+  if(ed){const t=S.tasks.find(x=>x.id==ed.dataset.e);editId=t.id;$('tname').value=t.name;$('tmin').value=t.min;$('trep').checked=t.rep;setDays(t.days||[]);$('topts').open=!!(t.days&&t.days.length);$('tsave').textContent='Save changes';$('tcancel').hidden=false;$('tname').focus()}
 };
 
 let onYes=null;
@@ -378,8 +388,10 @@ function route(force){
 }
 $('tdays').innerHTML=[1,2,3,4,5,6,0].map(d=>`<button type="button" data-day="${d}" aria-pressed="false" aria-label="${DAYS[d]}">${DAYS[d].slice(0,2)}</button>`).join('');
 function selDays(){return [...document.querySelectorAll('#tdays [aria-pressed=true]')].map(b=>+b.dataset.day)}
-function setDays(a){document.querySelectorAll('#tdays button').forEach(b=>b.setAttribute('aria-pressed',a.includes(+b.dataset.day)));$('replbl').hidden=a.length>0}
-$('tdays').onclick=e=>{const b=e.target.closest('[data-day]');if(!b)return;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');$('replbl').hidden=selDays().length>0};
+function optSum(){const d=selDays();$('optsum').textContent=d.length?dayText({days:d}):$('trep').checked?'Repeats daily':'One-time task'}
+function setDays(a){document.querySelectorAll('#tdays button').forEach(b=>b.setAttribute('aria-pressed',a.includes(+b.dataset.day)));$('replbl').hidden=a.length>0;optSum()}
+$('trep').onchange=optSum;
+$('tdays').onclick=e=>{const b=e.target.closest('[data-day]');if(!b)return;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');$('replbl').hidden=selDays().length>0;optSum()};
 function setPlace(pl){if(spinning||pl===S.wheel)return;S.wheel=pl;picked=null;resetTimer();if(editId)clearForm();save();renderAll()}
 document.querySelectorAll('.place').forEach(g=>g.onclick=e=>{const b=e.target.closest('[data-pl]');if(b)setPlace(b.dataset.pl)});
 function renderAll(){
