@@ -16,6 +16,7 @@
    LAYOUT laptop: wheel left in the spotlight, task card right; phone: title, wheel, card */
 :root{color-scheme:dark;--bg:#120f18;--ink:#f3eef7;--mute:#a59cb3;--red:#ff6b5a;--red2:#e5523f;--sun:#f4c065;--sky:#6fc3d6;--card:#1c1724;--line:#2f2839;--soft:#262031;--metal:#e9d9b4}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 h1,h2,.disp{font-family:Unbounded,Manrope,system-ui,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.1;margin:0}
@@ -73,6 +74,13 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
 .list li{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .list li:last-child{border-bottom:0}
 .dot{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.days{border:0;padding:0;margin:16px 0 0;min-width:0}
+.days legend{font-weight:800;font-size:14px;color:var(--mute);padding:0;margin-bottom:6px}
+.dayrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.dayrow button{min-height:42px;border-radius:10px;border:1px solid #3d3449;background:var(--bg);font-weight:800;font-size:14px;padding:0}
+.dayrow button[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#0b1a1f}
+.days small{display:block;font-size:13px}
+.tag{display:inline-block;font-size:12px;font-weight:800;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--sky) 22%,transparent);color:var(--sky);margin-left:6px;vertical-align:2px}
 .acts{display:flex;flex-wrap:wrap;column-gap:14px;grid-column:2;margin-top:-6px;font-size:15px}
 #tlist li{grid-template-columns:16px minmax(0,1fr);row-gap:0}
 .acts .link:first-child{padding-left:0}
@@ -144,7 +152,8 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
       <label class="nm" for="tname">Task<input type="text" id="tname" placeholder="e.g. Empty the dishwasher" maxlength="40" required></label>
       <label for="tmin">Minutes<input type="number" id="tmin" min="1" max="180" value="10" inputmode="numeric"></label>
     </div>
-    <label class="chk" for="trep"><input type="checkbox" id="trep"> Keep it on the wheel after it's done (repeats)</label>
+    <label class="chk" for="trep" id="replbl"><input type="checkbox" id="trep"> Keep it on the wheel after it's done (repeats)</label>
+    <fieldset class="days"><legend>Scheduled days (optional)</legend><div class="dayrow" id="tdays"></div><small class="meta" id="dayhint">Leave blank to keep it on the wheel every day. Pick days and it only shows up on those days, once each day.</small></fieldset>
     <div class="row" style="margin-top:14px"><button class="big" id="tsave" type="submit" style="width:auto;padding:0 28px;font-size:16px;min-height:50px">Add task</button><button class="link" type="button" id="tcancel" hidden>Cancel edit</button></div>
   </form>
   <div class="card"><ul class="list" id="tlist"></ul></div>
@@ -187,8 +196,8 @@ const today=()=>ymd(new Date());
 let uid=Date.now();
 
 function seed(){
-  const T=[['Unload the dishwasher',10,'in',1],['Fold laundry',15,'in',1],['Wipe kitchen counters',10,'in',1],['Vacuum living room',20,'in',0],['Tidy bedroom',15,'in',1],['Feed the cat',5,'in',1],['Clean bathroom sink',10,'in',0],['Water the plants',5,'out',1],['Take out recycling',5,'out',1],['Sweep the porch',10,'out',0],['Mow the lawn',30,'out',1],['Rake leaves',25,'out',0],['Wash the car',30,'out',0],['Weed the garden bed',20,'out',1],['Bring in the trash cans',5,'out',1]];
-  const tasks=T.map(([name,min,place,rep])=>({id:++uid,name,min,place,rep:!!rep}));
+  const T=[['Unload the dishwasher',10,'in',1],['Fold laundry',15,'in',1],['Wipe kitchen counters',10,'in',1],['Vacuum living room',20,'in',0],['Tidy bedroom',15,'in',1],['Feed the cat',5,'in',1],['Clean bathroom sink',10,'in',0],['Water the plants',5,'out',1],['Take out recycling',5,'out',1,[3]],['Sweep the porch',10,'out',0],['Mow the lawn',30,'out',1],['Rake leaves',25,'out',0],['Wash the car',30,'out',0],['Weed the garden bed',20,'out',1],['Bring in the trash cans',5,'out',1,[4]]];
+  const tasks=T.map(([name,min,place,rep,days])=>({id:++uid,name,min,place,rep:!!rep,days:days||[]}));
   let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
   const log=[];
   for(let i=30;i>=0;i--){
@@ -206,14 +215,20 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 /* ---------- wheel ---------- */
 const rot=$('rot');let angle=0,spinning=false,picked=null,lastPool=[];
 $('bulbs').innerHTML=Array.from({length:24},(_,i)=>{const a=i*15*Math.PI/180;return `<circle class="bulb" cx="${200+186*Math.sin(a)}" cy="${200-186*Math.cos(a)}" r="2.6"/>`}).join('');
-const pool=()=>S.tasks.filter(t=>t.place===S.wheel);
+const pool=()=>S.tasks.filter(t=>t.place===S.wheel&&dueToday(t));
 const PLN={in:'Indoor',out:'Outdoor'};
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const sched=t=>Array.isArray(t.days)&&t.days.length>0;
+const doneToday=t=>S.log.some(l=>l.id===t.id&&l.d===today());
+const dueToday=t=>!sched(t)||(t.days.includes(new Date().getDay())&&!doneToday(t));
+const dayText=t=>t.days.length===7?'Every day':t.days.length===1?'Every '+DAYS[t.days[0]]:[...t.days].sort().map(d=>DAYS[d]).join(', ');
+const listAll=()=>S.tasks.filter(t=>t.place===S.wheel);
 const pt=(a,r)=>[200+r*Math.sin(a*Math.PI/180),200-r*Math.cos(a*Math.PI/180)];
 const PAL2=[['#2fcf8e','#04150d'],['#1f3f6e','#f3eef7'],['#f4c065','#1a1420'],['#2b7a5b','#f3eef7'],['#9fd86b','#14200a'],['#3a8fc4','#f3eef7']];
 function color(i,n){const P=S.wheel==='out'?PAL2:PAL;let c=i%P.length;if(n>1&&i===n-1&&c===0)c=2;return P[c]}
 function drawWheel(){
   const P=pool();lastPool=P;const n=P.length;
-  if(!n){rot.innerHTML='<circle cx="200" cy="200" r="178" fill="#262031"/><text x="200" y="130" text-anchor="middle" font-family="Manrope" font-weight="800" font-size="18" fill="#a59cb3">No tasks here yet</text><text x="200" y="290" text-anchor="middle" font-family="Manrope" font-weight="700" font-size="15" fill="#a59cb3">Add some on the Tasks tab</text>';$('spin').disabled=true;return}
+  if(!n){rot.innerHTML='<circle cx="200" cy="200" r="178" fill="#262031"/><text x="200" y="130" text-anchor="middle" font-family="Manrope" font-weight="800" font-size="18" fill="#a59cb3">Nothing on this wheel today</text><text x="200" y="290" text-anchor="middle" font-family="Manrope" font-weight="700" font-size="15" fill="#a59cb3">Add some on the Tasks tab</text>';$('spin').disabled=true;return}
   $('spin').disabled=false;
   const seg=360/n,fs=n<=6?19:n<=10?17:n<=14?14:12;
   rot.innerHTML=P.map((t,i)=>{
@@ -261,7 +276,7 @@ function renderPanel(){
   }
   const up=timer.left<=0;
   p.innerHTML=`<div class="lbl">The wheel picked</div><div class="task">${esc(picked.name)}</div>
-  <div class="meta">${picked.min} min estimate${picked.rep?' · repeats':''}</div>
+  <div class="meta">${picked.min} min estimate${sched(picked)?' · '+dayText(picked):picked.rep?' · repeats':''}</div>
   <div class="timer"><div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--soft)" stroke-width="12"/><circle id="ring" cx="60" cy="60" r="52" fill="none" stroke="${up?'var(--red)':'var(--sky)'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" style="stroke-dashoffset:${326.7*(1-timer.left/timer.total)}"/></svg><div class="t" id="rt">${fmt(Math.ceil(timer.left))}</div></div>
   <div><div class="presets" id="pres">${[...new Set([picked.min,5,10,15,20,30])].sort((a,b)=>a-b).map(m=>`<button type="button" class="pre" data-m="${m}" aria-pressed="${timer.total===m*60}">${m}m</button>`).join('')}</div>
   <div class="row"><button class="btn" type="button" id="tgo">${timer.run?'Pause':timer.left<timer.total&&!up?'Resume':'Start timer'}</button><button class="link" type="button" id="trs">Reset</button></div>
@@ -277,10 +292,10 @@ function renderPanel(){
 }
 function checkOff(){
   const t=picked;if(!t)return;stopTimer();
-  S.log.push({n:t.name,min:t.min,d:today()});
-  if(!t.rep)S.tasks=S.tasks.filter(x=>x.id!==t.id);
+  S.log.push({id:t.id,n:t.name,min:t.min,d:today()});
+  if(!t.rep&&!sched(t))S.tasks=S.tasks.filter(x=>x.id!==t.id);
   save();picked=null;celebrate();drawWheel();renderPanel();renderAll();
-  toast(`${t.name} checked off${t.rep?'':' and taken off the wheel'}`,null);
+  toast(`${t.name} checked off${sched(t)?'. Back on '+dayText(t).replace('Every ','')+'.':t.rep?'':' and taken off the wheel'}`,null);
 }
 
 /* ---------- celebration ---------- */
@@ -307,25 +322,25 @@ $('undo').onclick=()=>{undoFn&&undoFn();$('toast').classList.remove('on')};
 /* ---------- tasks tab ---------- */
 let editId=null;
 function renderTasks(){
-  const L=pool(),n=L.length,mins=L.reduce((a,t)=>a+t.min,0),w=PLN[S.wheel].toLowerCase();
+  const L=listAll(),n=L.length,mins=L.reduce((a,t)=>a+t.min,0),w=PLN[S.wheel].toLowerCase();
   $('thead').textContent=PLN[S.wheel]+' tasks';
-  $('tsum').textContent=n?`${n} ${w} task${n===1?'':'s'}, about ${mins} minutes of work. New tasks go on the ${w} wheel. Tasks marked "repeats" stay on the wheel after they're checked off.`:`No ${w} tasks yet. Add the first one below.`;
-  $('tlist').innerHTML=n?L.map((t,i)=>`<li><span class="dot" style="background:${color(i,n)[0]}"></span><div><b>${esc(t.name)}</b><small>${t.min} min${t.rep?' · repeats':''}</small></div><div class="acts"><button class="link" type="button" data-m="${t.id}">Move to ${S.wheel==='in'?'outdoor':'indoor'}</button><button class="link" type="button" data-e="${t.id}">Edit</button><button class="link" type="button" data-d="${t.id}" style="color:var(--red)">Remove</button></div></li>`).join(''):'<li><span></span><small>This list is empty.</small></li>';
+  $('tsum').textContent=n?`${n} ${w} task${n===1?'':'s'}, about ${mins} minutes of work. New tasks go on the ${w} wheel. Scheduled tasks only show up on their days.`:`No ${w} tasks yet. Add the first one below.`;
+  $('tlist').innerHTML=n?L.map((t,i)=>`<li><span class="dot" style="background:${color(i,n)[0]}"></span><div><b>${esc(t.name)}${sched(t)?`<span class="tag">${dayText(t)}</span>`:''}</b><small>${t.min} min${sched(t)?(doneToday(t)?' · done today':dueToday(t)?' · on today\'s wheel':' · not on today\'s wheel'):t.rep?' · repeats':''}</small></div><div class="acts"><button class="link" type="button" data-m="${t.id}">Move to ${S.wheel==='in'?'outdoor':'indoor'}</button><button class="link" type="button" data-e="${t.id}">Edit</button><button class="link" type="button" data-d="${t.id}" style="color:var(--red)">Remove</button></div></li>`).join(''):'<li><span></span><small>This list is empty.</small></li>';
 }
 $('tform').onsubmit=e=>{
   e.preventDefault();const name=$('tname').value.trim();if(!name)return;
-  const v={name,min:Math.max(1,Math.min(180,parseInt($('tmin').value)||10)),rep:$('trep').checked};
+  const v={name,min:Math.max(1,Math.min(180,parseInt($('tmin').value)||10)),rep:$('trep').checked,days:selDays()};if(v.days.length)v.rep=true;
   if(editId){Object.assign(S.tasks.find(t=>t.id===editId)||{},v);editId=null}else S.tasks.push({id:++uid,place:S.wheel,...v});
   save();clearForm();renderAll();toast(`Saved "${name}"`,null);
 };
-function clearForm(){$('tform').reset();$('tmin').value=10;$('tsave').textContent='Add task';$('tcancel').hidden=true;editId=null}
+function clearForm(){$('tform').reset();setDays([]);$('tmin').value=10;$('tsave').textContent='Add task';$('tcancel').hidden=true;editId=null}
 $('tcancel').onclick=clearForm;
 $('tlist').onclick=e=>{
   const d=e.target.closest('[data-d]'),ed=e.target.closest('[data-e]');
   if(d){const i=S.tasks.findIndex(t=>t.id==d.dataset.d),t=S.tasks[i];S.tasks.splice(i,1);save();renderAll();toast(`Removed "${t.name}"`,()=>{S.tasks.splice(i,0,t);save();renderAll()})}
   const mv=e.target.closest('[data-m]');
   if(mv){const t=S.tasks.find(x=>x.id==mv.dataset.m),to=t.place==='in'?'out':'in',from=t.place;if(editId===t.id)clearForm();t.place=to;save();renderAll();toast(`Moved "${t.name}" to the ${PLN[to].toLowerCase()} wheel`,()=>{t.place=from;save();renderAll()})}
-  if(ed){const t=S.tasks.find(x=>x.id==ed.dataset.e);editId=t.id;$('tname').value=t.name;$('tmin').value=t.min;$('trep').checked=t.rep;$('tsave').textContent='Save changes';$('tcancel').hidden=false;$('tname').focus()}
+  if(ed){const t=S.tasks.find(x=>x.id==ed.dataset.e);editId=t.id;$('tname').value=t.name;$('tmin').value=t.min;$('trep').checked=t.rep;setDays(t.days||[]);$('tsave').textContent='Save changes';$('tcancel').hidden=false;$('tname').focus()}
 };
 
 let onYes=null;
@@ -361,6 +376,10 @@ function route(force){
   document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   window.scrollTo(0,0);
 }
+$('tdays').innerHTML=[1,2,3,4,5,6,0].map(d=>`<button type="button" data-day="${d}" aria-pressed="false" aria-label="${DAYS[d]}">${DAYS[d].slice(0,2)}</button>`).join('');
+function selDays(){return [...document.querySelectorAll('#tdays [aria-pressed=true]')].map(b=>+b.dataset.day)}
+function setDays(a){document.querySelectorAll('#tdays button').forEach(b=>b.setAttribute('aria-pressed',a.includes(+b.dataset.day)));$('replbl').hidden=a.length>0}
+$('tdays').onclick=e=>{const b=e.target.closest('[data-day]');if(!b)return;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');$('replbl').hidden=selDays().length>0};
 function setPlace(pl){if(spinning||pl===S.wheel)return;S.wheel=pl;picked=null;resetTimer();if(editId)clearForm();save();renderAll()}
 document.querySelectorAll('.place').forEach(g=>g.onclick=e=>{const b=e.target.closest('[data-pl]');if(b)setPlace(b.dataset.pl)});
 function renderAll(){
