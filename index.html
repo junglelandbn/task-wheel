@@ -73,6 +73,10 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
 .list li{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .list li:last-child{border-bottom:0}
 .dot{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.acts{display:flex;flex-wrap:wrap;column-gap:14px;grid-column:2;margin-top:-6px;font-size:15px}
+#tlist li{grid-template-columns:16px minmax(0,1fr);row-gap:0}
+.acts .link:first-child{padding-left:0}
+.acts .link{min-height:36px;padding:0 2px}
 .list b{display:block;font-size:17px}
 .list small{color:var(--mute);font-weight:600;font-size:14px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -306,7 +310,7 @@ function renderTasks(){
   const L=pool(),n=L.length,mins=L.reduce((a,t)=>a+t.min,0),w=PLN[S.wheel].toLowerCase();
   $('thead').textContent=PLN[S.wheel]+' tasks';
   $('tsum').textContent=n?`${n} ${w} task${n===1?'':'s'}, about ${mins} minutes of work. New tasks go on the ${w} wheel. Tasks marked "repeats" stay on the wheel after they're checked off.`:`No ${w} tasks yet. Add the first one below.`;
-  $('tlist').innerHTML=n?L.map((t,i)=>`<li><span class="dot" style="background:${color(i,n)[0]}"></span><div><b>${esc(t.name)}</b><small>${t.min} min${t.rep?' · repeats':''}</small></div><div class="row"><button class="link" type="button" data-e="${t.id}">Edit</button><button class="link" type="button" data-d="${t.id}" style="color:var(--red)">Remove</button></div></li>`).join(''):'<li><span></span><small>This list is empty.</small></li>';
+  $('tlist').innerHTML=n?L.map((t,i)=>`<li><span class="dot" style="background:${color(i,n)[0]}"></span><div><b>${esc(t.name)}</b><small>${t.min} min${t.rep?' · repeats':''}</small></div><div class="acts"><button class="link" type="button" data-m="${t.id}">Move to ${S.wheel==='in'?'outdoor':'indoor'}</button><button class="link" type="button" data-e="${t.id}">Edit</button><button class="link" type="button" data-d="${t.id}" style="color:var(--red)">Remove</button></div></li>`).join(''):'<li><span></span><small>This list is empty.</small></li>';
 }
 $('tform').onsubmit=e=>{
   e.preventDefault();const name=$('tname').value.trim();if(!name)return;
@@ -319,6 +323,8 @@ $('tcancel').onclick=clearForm;
 $('tlist').onclick=e=>{
   const d=e.target.closest('[data-d]'),ed=e.target.closest('[data-e]');
   if(d){const i=S.tasks.findIndex(t=>t.id==d.dataset.d),t=S.tasks[i];S.tasks.splice(i,1);save();renderAll();toast(`Removed "${t.name}"`,()=>{S.tasks.splice(i,0,t);save();renderAll()})}
+  const mv=e.target.closest('[data-m]');
+  if(mv){const t=S.tasks.find(x=>x.id==mv.dataset.m),to=t.place==='in'?'out':'in',from=t.place;if(editId===t.id)clearForm();t.place=to;save();renderAll();toast(`Moved "${t.name}" to the ${PLN[to].toLowerCase()} wheel`,()=>{t.place=from;save();renderAll()})}
   if(ed){const t=S.tasks.find(x=>x.id==ed.dataset.e);editId=t.id;$('tname').value=t.name;$('tmin').value=t.min;$('trep').checked=t.rep;$('tsave').textContent='Save changes';$('tcancel').hidden=false;$('tname').focus()}
 };
 
