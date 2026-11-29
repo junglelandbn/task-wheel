@@ -242,7 +242,7 @@ function renderPanel(){
   const p=$('panel'),P=pool();
   if(!picked){
     const mins=P.reduce((a,t)=>a+t.min,0);
-    p.innerHTML=`<div class="lbl">Your wheel</div><div class="task">Tap Spin to pick a task</div><p class="meta">The wheel chooses fairly at random. Once it stops you can set a timer and check the task off when it's done.</p>
+    p.innerHTML=`<div class="lbl">Your wheel</div><div class="task">Click Spin to pick a task</div><p class="meta">The wheel chooses fairly at random. Once it stops you can set a timer and check the task off when it's done.</p>
     <div class="figs"><div><b>${P.length}</b><small>on the wheel</small></div><div><b>${mins}</b><small>minutes in all</small></div><div><b>${doneOn(today())}</b><small>done today</small></div></div>`;
     return;
   }
