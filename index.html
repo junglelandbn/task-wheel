@@ -340,7 +340,7 @@ $('range').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;range=+
 
 /* ---------- routing ---------- */
 function route(force){
-  const h=force||location.hash.slice(1),v=['wheel','tasks','stats'].includes(h)?h:'wheel';
+  const h=typeof force==='string'?force:location.hash.slice(1),v=['wheel','tasks','stats'].includes(h)?h:'wheel';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   window.scrollTo(0,0);
