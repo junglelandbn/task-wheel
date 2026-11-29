@@ -340,7 +340,7 @@ function renderStats(){
   const counts=keys.map(k=>S.log.filter(l=>l.d===k).length),tot=counts.reduce((a,b)=>a+b,0),max=Math.max(1,...counts);
   const bi=counts.indexOf(Math.max(...counts)),mins=S.log.filter(l=>set.has(l.d)).reduce((a,l)=>a+(l.min||0),0);
   $('shead').textContent=`${tot} task${tot===1?'':'s'} done ${range===7?'this week':'in 30 days'}`;
-  $('sfigs').innerHTML=`<div><b>${(tot/range).toFixed(1)}</b><small>a day on average</small></div><div><b>${counts[bi]}</b><small>best: ${range===7?DN[days[bi].getDay()]:days[bi].getDate()+' '+days[bi].toLocaleString('en',{month:'short'})}</small></div><div><b>${Math.round(mins/60*10)/10}h</b><small>of chores</small></div>`;
+  $('sfigs').innerHTML=`<div><b>${(tot/range).toFixed(1)}</b><small>a day on average</small></div><div><b>${counts[bi]}</b><small>${tot?'best: ':'no best day yet'}${!tot?'':range===7?DN[days[bi].getDay()]:days[bi].getDate()+' '+days[bi].toLocaleString('en',{month:'short'})}</small></div><div><b>${Math.round(mins/60*10)/10}h</b><small>of chores</small></div>`;
   const gc=`grid-template-columns:repeat(${range},minmax(0,1fr))`;
   $('bars').style.cssText=gc;$('xl').style.cssText=gc;
   $('bars').innerHTML=counts.map((c,i)=>`<div class="bar${i===range-1?' today':''}" title="${keys[i]}: ${c}">${range===7||i===bi||i===range-1?`<em>${c}</em>`:''}<i style="height:${c/max*88}%;min-height:${c?4:0}px"></i></div>`).join('');
