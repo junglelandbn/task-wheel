@@ -78,6 +78,9 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .seg button{min-height:42px;padding:4px 16px;border:0;background:var(--card);font-weight:800}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.placebar{display:flex;justify-content:center;margin:4px 0 22px}
+.place button{min-width:7em}
+.place button[data-pl=out][aria-pressed=true]{background:#2fcf8e;color:#04150d}
 .head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:end}
 .bars{display:grid;gap:4px;height:220px;align-items:end;margin-top:18px}
 .bar{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
@@ -116,6 +119,7 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
 <section class="view" id="v-wheel">
   <div class="stage"><div class="wrap wgrid">
     <div>
+      <div class="placebar"><div class="seg place" role="group" aria-label="Choose a wheel"><button type="button" data-pl="in">Indoor</button><button type="button" data-pl="out">Outdoor</button></div></div>
       <div class="wheelbox" id="wb">
         <svg viewBox="0 0 400 400" aria-hidden="true"><defs><linearGradient id="rimg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3d6"/><stop offset=".35" stop-color="#d9c194"/><stop offset=".6" stop-color="#8c7348"/><stop offset="1" stop-color="#e9d9b4"/></linearGradient><radialGradient id="shade" cx=".5" cy=".5" r=".5"><stop offset=".25" stop-color="#000" stop-opacity=".28"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset=".92" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient><linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><circle cx="200" cy="208" r="198" fill="#000" opacity=".45"/><circle cx="200" cy="200" r="199" fill="url(#rimg)"/><circle cx="200" cy="200" r="191" fill="#15111b"/><g id="bulbs"></g></svg>
         <svg viewBox="0 0 400 400" id="rot" role="img" aria-label="Task wheel"></svg>
@@ -129,7 +133,7 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
 </section>
 
 <section class="view" id="v-tasks"><div class="page">
-  <h2>Tasks on the wheel</h2>
+  <div class="head"><h2 id="thead">Indoor tasks</h2><div class="seg place" role="group" aria-label="Choose a list"><button type="button" data-pl="in">Indoor</button><button type="button" data-pl="out">Outdoor</button></div></div>
   <p class="meta" id="tsum"></p>
   <form class="card" id="tform" autocomplete="off">
     <div class="grid">
@@ -179,8 +183,8 @@ const today=()=>ymd(new Date());
 let uid=Date.now();
 
 function seed(){
-  const T=[['Unload the dishwasher',10,'Anyone',1],['Fold laundry',15,'Anyone',1],['Water the plants',5,'Maya',1],['Wipe kitchen counters',10,'Anyone',1],['Take out recycling',5,'Leo',1],['Vacuum living room',20,'Dad',0],['Tidy bedroom',15,'Anyone',1],['Feed the cat',5,'Leo',1],['Sweep the porch',10,'Mom',0],['Clean bathroom sink',10,'Anyone',0]];
-  const tasks=T.map(([name,min,,rep])=>({id:++uid,name,min,rep:!!rep}));
+  const T=[['Unload the dishwasher',10,'in',1],['Fold laundry',15,'in',1],['Wipe kitchen counters',10,'in',1],['Vacuum living room',20,'in',0],['Tidy bedroom',15,'in',1],['Feed the cat',5,'in',1],['Clean bathroom sink',10,'in',0],['Water the plants',5,'out',1],['Take out recycling',5,'out',1],['Sweep the porch',10,'out',0],['Mow the lawn',30,'out',1],['Rake leaves',25,'out',0],['Wash the car',30,'out',0],['Weed the garden bed',20,'out',1],['Bring in the trash cans',5,'out',1]];
+  const tasks=T.map(([name,min,place,rep])=>({id:++uid,name,min,place,rep:!!rep}));
   let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
   const log=[];
   for(let i=30;i>=0;i--){
@@ -191,14 +195,18 @@ function seed(){
 }
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&Array.isArray(v.tasks))return v}catch(e){}return null}
 let S=load()||seed();
+S.tasks.forEach(t=>{if(t.place!=='out')t.place='in'});
+if(S.wheel!=='out')S.wheel='in';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 /* ---------- wheel ---------- */
 const rot=$('rot');let angle=0,spinning=false,picked=null,lastPool=[];
 $('bulbs').innerHTML=Array.from({length:24},(_,i)=>{const a=i*15*Math.PI/180;return `<circle class="bulb" cx="${200+186*Math.sin(a)}" cy="${200-186*Math.cos(a)}" r="2.6"/>`}).join('');
-const pool=()=>S.tasks;
+const pool=()=>S.tasks.filter(t=>t.place===S.wheel);
+const PLN={in:'Indoor',out:'Outdoor'};
 const pt=(a,r)=>[200+r*Math.sin(a*Math.PI/180),200-r*Math.cos(a*Math.PI/180)];
-function color(i,n){let c=i%PAL.length;if(n>1&&i===n-1&&c===0)c=2;return PAL[c]}
+const PAL2=[['#2fcf8e','#04150d'],['#1f3f6e','#f3eef7'],['#f4c065','#1a1420'],['#2b7a5b','#f3eef7'],['#9fd86b','#14200a'],['#3a8fc4','#f3eef7']];
+function color(i,n){const P=S.wheel==='out'?PAL2:PAL;let c=i%P.length;if(n>1&&i===n-1&&c===0)c=2;return P[c]}
 function drawWheel(){
   const P=pool();lastPool=P;const n=P.length;
   if(!n){rot.innerHTML='<circle cx="200" cy="200" r="178" fill="#262031"/><text x="200" y="130" text-anchor="middle" font-family="Manrope" font-weight="800" font-size="18" fill="#a59cb3">No tasks here yet</text><text x="200" y="290" text-anchor="middle" font-family="Manrope" font-weight="700" font-size="15" fill="#a59cb3">Add some on the Tasks tab</text>';$('spin').disabled=true;return}
@@ -243,8 +251,8 @@ function renderPanel(){
   const p=$('panel'),P=pool();
   if(!picked){
     const mins=P.reduce((a,t)=>a+t.min,0);
-    p.innerHTML=`<div class="lbl">Your wheel</div><div class="task">Click Spin to pick a task</div><p class="meta">The wheel chooses fairly at random. Once it stops you can set a timer and check the task off when it's done.</p>
-    <div class="figs"><div><b>${P.length}</b><small>on the wheel</small></div><div><b>${mins}</b><small>minutes in all</small></div><div><b>${doneOn(today())}</b><small>done today</small></div></div>`;
+    p.innerHTML=`<div class="lbl">Your ${PLN[S.wheel].toLowerCase()} wheel</div><div class="task">Click Spin to pick a task</div><p class="meta">The wheel chooses fairly at random. Once it stops you can set a timer and check the task off when it's done.</p>
+    <div class="figs"><div><b>${P.length}</b><small>${PLN[S.wheel].toLowerCase()} tasks</small></div><div><b>${mins}</b><small>minutes in all</small></div><div><b>${doneOn(today())}</b><small>done today</small></div></div>`;
     return;
   }
   const up=timer.left<=0;
@@ -295,14 +303,15 @@ $('undo').onclick=()=>{undoFn&&undoFn();$('toast').classList.remove('on')};
 /* ---------- tasks tab ---------- */
 let editId=null;
 function renderTasks(){
-  const n=S.tasks.length,mins=S.tasks.reduce((a,t)=>a+t.min,0);
-  $('tsum').textContent=n?`${n} task${n===1?'':'s'}, about ${mins} minutes of work. Tasks marked "repeats" stay on the wheel after they're checked off.`:'No tasks yet. Add the first one below.';
-  $('tlist').innerHTML=n?S.tasks.map((t,i)=>`<li><span class="dot" style="background:${color(i,n)[0]}"></span><div><b>${esc(t.name)}</b><small>${t.min} min${t.rep?' · repeats':''}</small></div><div class="row"><button class="link" type="button" data-e="${t.id}">Edit</button><button class="link" type="button" data-d="${t.id}" style="color:var(--red)">Remove</button></div></li>`).join(''):'<li><span></span><small>Your list is empty.</small></li>';
+  const L=pool(),n=L.length,mins=L.reduce((a,t)=>a+t.min,0),w=PLN[S.wheel].toLowerCase();
+  $('thead').textContent=PLN[S.wheel]+' tasks';
+  $('tsum').textContent=n?`${n} ${w} task${n===1?'':'s'}, about ${mins} minutes of work. New tasks go on the ${w} wheel. Tasks marked "repeats" stay on the wheel after they're checked off.`:`No ${w} tasks yet. Add the first one below.`;
+  $('tlist').innerHTML=n?L.map((t,i)=>`<li><span class="dot" style="background:${color(i,n)[0]}"></span><div><b>${esc(t.name)}</b><small>${t.min} min${t.rep?' · repeats':''}</small></div><div class="row"><button class="link" type="button" data-e="${t.id}">Edit</button><button class="link" type="button" data-d="${t.id}" style="color:var(--red)">Remove</button></div></li>`).join(''):'<li><span></span><small>This list is empty.</small></li>';
 }
 $('tform').onsubmit=e=>{
   e.preventDefault();const name=$('tname').value.trim();if(!name)return;
   const v={name,min:Math.max(1,Math.min(180,parseInt($('tmin').value)||10)),rep:$('trep').checked};
-  if(editId){Object.assign(S.tasks.find(t=>t.id===editId)||{},v);editId=null}else S.tasks.push({id:++uid,...v});
+  if(editId){Object.assign(S.tasks.find(t=>t.id===editId)||{},v);editId=null}else S.tasks.push({id:++uid,place:S.wheel,...v});
   save();clearForm();renderAll();toast(`Saved "${name}"`,null);
 };
 function clearForm(){$('tform').reset();$('tmin').value=10;$('tsave').textContent='Add task';$('tcancel').hidden=true;editId=null}
@@ -346,12 +355,16 @@ function route(force){
   document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   window.scrollTo(0,0);
 }
+function setPlace(pl){if(spinning||pl===S.wheel)return;S.wheel=pl;picked=null;resetTimer();if(editId)clearForm();save();renderAll()}
+document.querySelectorAll('.place').forEach(g=>g.onclick=e=>{const b=e.target.closest('[data-pl]');if(b)setPlace(b.dataset.pl)});
 function renderAll(){
+  document.querySelectorAll('.place button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pl===S.wheel));
   if(picked&&!S.tasks.includes(picked))picked=null;
   $('todayTop').textContent=`${doneOn(today())} done today`;
   drawWheel();renderPanel();renderTasks();renderStats();
 }
 addEventListener('hashchange',route);
+if(!pool().length&&S.tasks.length)S.wheel=S.wheel==='in'?'out':'in';
 renderAll();
 const first=S.tasks.length?'wheel':'tasks';
 try{history.replaceState(null,'','#'+first)}catch(e){}
