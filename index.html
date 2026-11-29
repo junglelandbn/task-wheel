@@ -141,8 +141,8 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
   <div class="card"><ul class="list" id="tlist"></ul></div>
   <div class="card">
     <div class="lbl">Your data</div>
-    <p class="meta" style="margin:6px 0 14px">Sample tasks and history are made up so the mockup has something to show. Everything saves in this browser only.</p>
-    <div class="row"><button class="btn" type="button" id="fresh">Start fresh</button><button class="btn" type="button" id="reset">Reset sample data</button></div>
+    <p class="meta" style="margin:6px 0 14px">The first time you open the app it shows made-up sample tasks and history. Start fresh clears all tasks and history. Everything saves in this browser only.</p>
+    <div class="row"><button class="btn" type="button" id="fresh">Start fresh</button></div>
     <div class="confirm" id="confirm" hidden><p id="cmsg"></p><div class="row"><button class="btn danger" type="button" id="cyes">Yes</button><button class="btn" type="button" id="cno">Cancel</button></div></div>
   </div>
 </div></section>
@@ -317,7 +317,6 @@ function ask(msg,yes,fn){$('cmsg').textContent=msg;$('cyes').textContent=yes;onY
 $('cno').onclick=()=>{$('confirm').hidden=true;onYes=null};
 $('cyes').onclick=()=>{const f=onYes;$('confirm').hidden=true;onYes=null;if(f){f();picked=null;resetTimer();save();renderAll();window.scrollTo({top:0,behavior:'smooth'})}};
 $('fresh').onclick=()=>ask('Clear all tasks and history? This can\'t be undone.','Yes, clear everything',()=>{S.tasks=[];S.log=[];toast('All clear. Add your first real task above.',null)});
-$('reset').onclick=()=>ask('Replace everything with the sample tasks and history?','Yes, load samples',()=>{S=seed();toast('Sample data restored',null)});
 
 /* ---------- stats tab ---------- */
 let range=7;
@@ -340,8 +339,8 @@ function renderStats(){
 $('range').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;range=+b.dataset.r;[...$('range').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderStats()};
 
 /* ---------- routing ---------- */
-function route(){
-  const v=['wheel','tasks','stats'].includes(location.hash.slice(1))?location.hash.slice(1):'wheel';
+function route(force){
+  const h=force||location.hash.slice(1),v=['wheel','tasks','stats'].includes(h)?h:'wheel';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   window.scrollTo(0,0);
@@ -352,7 +351,10 @@ function renderAll(){
   drawWheel();renderPanel();renderTasks();renderStats();
 }
 addEventListener('hashchange',route);
-renderAll();route();
+renderAll();
+const first=S.tasks.length?'wheel':'tasks';
+try{history.replaceState(null,'','#'+first)}catch(e){}
+route(first);
 }
 </script>
 </body>
