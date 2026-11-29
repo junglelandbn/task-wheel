@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="theme-color" content="#120f18">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Family Task Wheel</title>
+<title>Task Wheel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -13,7 +13,7 @@
    PICTURE the spinning wheel: jewel enamel segments, champagne rim, glass gloss, metal hub
    COLOUR midnight plum ground, coral accent, jewel segments, champagne metal
    TYPE Unbounded + Manrope
-   LAYOUT laptop: wheel left in the spotlight, task card right; phone: title, wheel, who chips, card */
+   LAYOUT laptop: wheel left in the spotlight, task card right; phone: title, wheel, card */
 :root{color-scheme:dark;--bg:#120f18;--ink:#f3eef7;--mute:#a59cb3;--red:#ff6b5a;--red2:#e5523f;--sun:#f4c065;--sky:#6fc3d6;--card:#1c1724;--line:#2f2839;--soft:#262031;--metal:#e9d9b4}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -40,10 +40,6 @@ button{cursor:pointer}
 .hub{position:absolute;left:50%;top:50%;width:25%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #0d0a12;background:radial-gradient(circle at 35% 30%,#fff7e4 0,#e9d9b4 35%,#a88d5c 100%);color:#1a1420;font-family:Unbounded,Manrope,sans-serif;font-weight:600;font-size:clamp(14px,3.6vw,19px);letter-spacing:.02em;box-shadow:0 0 0 6px rgba(13,10,18,.55),0 10px 24px rgba(0,0,0,.6),inset 0 -4px 8px rgba(0,0,0,.25);z-index:2}
 .hub:active{transform:translate(-50%,-48%)}
 .hub:disabled{cursor:default}
-.who{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:20px;align-items:center}
-.who span{font-weight:700;font-size:14px;margin-right:4px;color:var(--mute)}
-.chip{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font-weight:800;font-size:15px}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .panel{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.45);margin:-28px auto 0;max-width:520px;position:relative}
 .lbl{font-size:14px;font-weight:800;color:var(--mute)}
 .task{font-family:Unbounded,Manrope,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.15;font-size:clamp(24px,6vw,34px);margin:4px 0 6px;text-wrap:balance}
@@ -67,7 +63,7 @@ button{cursor:pointer}
 .page{max-width:760px;margin:0 auto;padding:24px max(5vw,16px)}
 .page h2{font-size:34px;margin-bottom:6px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:18px}
-form .grid{display:grid;grid-template-columns:minmax(0,1fr) 7em 9em;gap:10px;align-items:end}
+form .grid{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:end}
 label{display:block;font-weight:800;font-size:14px;color:var(--mute)}
 input[type=text],input[type=number],select{display:block;width:100%;min-height:46px;margin-top:4px;padding:8px 12px;font-size:16px;border:1px solid #3d3449;border-radius:12px;background:var(--bg)}
 .chk{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);margin-top:12px;font-weight:600}
@@ -78,9 +74,6 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
 .dot{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
 .list b{display:block;font-size:17px}
 .list small{color:var(--mute);font-weight:600;font-size:14px}
-.ppl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.pp{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border-radius:999px;padding:4px 4px 4px 14px;font-weight:800}
-.pp button{width:34px;height:34px;border-radius:50%;border:0;background:transparent;font-weight:800;color:var(--mute)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .seg button{min-height:42px;padding:4px 16px;border:0;background:var(--card);font-weight:800}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -91,7 +84,7 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
 .bar.today i{background:var(--red)}
 .bar em{font-style:normal;font-weight:800;font-size:13px;margin-bottom:3px}
 .xl{display:grid;gap:4px;margin-top:6px;font-size:13px;color:var(--mute);font-weight:700;text-align:center;white-space:nowrap}
-.prow{display:grid;grid-template-columns:6em minmax(0,1fr) 2.5em;gap:10px;align-items:center;margin:8px 0;font-weight:700}
+.prow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 2.5em;gap:10px;align-items:center;margin:8px 0;font-weight:700}
 .prow .tr{height:18px;background:var(--soft);border-radius:9px;overflow:hidden}
 .prow .tr i{display:block;height:100%;background:var(--sun);border-radius:9px}
 .prow span:last-child{text-align:right;font-variant-numeric:tabular-nums}
@@ -113,7 +106,7 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
 </style>
 </head>
 <body>
-<header class="top"><h1>Family task <i>wheel</i></h1><span class="sub" id="todayTop"></span></header>
+<header class="top"><h1>My task <i>wheel</i></h1><span class="sub" id="todayTop"></span></header>
 
 <main>
 <section class="view" id="v-wheel">
@@ -126,7 +119,6 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
         <svg viewBox="0 0 400 400" aria-hidden="true" style="pointer-events:none"><circle cx="200" cy="200" r="179" fill="url(#shade)"/><path d="M48 150A160 160 0 0 1 352 150A240 240 0 0 0 48 150Z" fill="url(#gloss)"/><circle cx="200" cy="200" r="179" fill="none" stroke="#0d0a12" stroke-width="2"/></svg>
         <button class="hub" id="spin">Spin</button>
       </div>
-      <div class="who" id="who"></div>
     </div>
     <div class="panel" id="panel" aria-live="polite"></div>
   </div></div>
@@ -139,25 +131,19 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
     <div class="grid">
       <label class="nm" for="tname">Task<input type="text" id="tname" placeholder="e.g. Empty the dishwasher" maxlength="40" required></label>
       <label for="tmin">Minutes<input type="number" id="tmin" min="1" max="180" value="10" inputmode="numeric"></label>
-      <label for="twho">Who<select id="twho"></select></label>
     </div>
     <label class="chk" for="trep"><input type="checkbox" id="trep"> Keep it on the wheel after it's done (repeats)</label>
     <div class="row" style="margin-top:14px"><button class="big" id="tsave" type="submit" style="width:auto;padding:0 28px;font-size:16px;min-height:50px">Add task</button><button class="link" type="button" id="tcancel" hidden>Cancel edit</button></div>
   </form>
   <div class="card"><ul class="list" id="tlist"></ul></div>
-  <div class="card">
-    <h2 style="font-size:24px">Family</h2>
-    <div class="ppl" id="ppl"></div>
-    <form id="pform" class="row" style="margin-top:12px;align-items:end"><label for="pname" style="flex:1 1 12em">Add someone<input type="text" id="pname" maxlength="16" placeholder="Name"></label><button class="btn" type="submit">Add</button></form>
-  </div>
-  <p class="note">Sample tasks, names and history are made up so the mockup has something to show. "Start fresh" clears the tasks and history but keeps your family names. Everything saves in this browser only. <button class="link" id="fresh" type="button">Start fresh</button> <button class="link" id="reset" type="button">Reset sample data</button></p>
+  <p class="note">Sample tasks and history are made up so the mockup has something to show. "Start fresh" clears them both. Everything saves in this browser only. <button class="link" id="fresh" type="button">Start fresh</button> <button class="link" id="reset" type="button">Reset sample data</button></p>
 </div></section>
 
 <section class="view" id="v-stats"><div class="page">
   <div class="head"><h2 id="shead"></h2><div class="seg" id="range"><button type="button" data-r="7" aria-pressed="true">Week</button><button type="button" data-r="30" aria-pressed="false">Month</button></div></div>
   <div class="figs" id="sfigs"></div>
   <div class="card"><div class="lbl">Tasks checked off each day</div><div class="bars" id="bars"></div><div class="xl" id="xl"></div></div>
-  <div class="card"><div class="lbl">Who did what</div><div id="pbars"></div></div>
+  <div class="card"><div class="lbl">Most checked-off tasks</div><div id="pbars"></div></div>
   <div class="card"><div class="lbl">Recently checked off</div><ul class="list" id="recent"></ul></div>
 </div></section>
 </main>
@@ -184,16 +170,15 @@ const today=()=>ymd(new Date());
 let uid=Date.now();
 
 function seed(){
-  const people=['Mom','Dad','Maya','Leo'];
   const T=[['Unload the dishwasher',10,'Anyone',1],['Fold laundry',15,'Anyone',1],['Water the plants',5,'Maya',1],['Wipe kitchen counters',10,'Anyone',1],['Take out recycling',5,'Leo',1],['Vacuum living room',20,'Dad',0],['Tidy bedroom',15,'Anyone',1],['Feed the cat',5,'Leo',1],['Sweep the porch',10,'Mom',0],['Clean bathroom sink',10,'Anyone',0]];
-  const tasks=T.map(([name,min,who,rep])=>({id:++uid,name,min,who,rep:!!rep}));
+  const tasks=T.map(([name,min,,rep])=>({id:++uid,name,min,rep:!!rep}));
   let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
   const log=[];
   for(let i=30;i>=0;i--){
     const n=i===0?2:Math.round(1+r()*3+(30-i)/12+(dayAgo(i).getDay()%6===0?1.5:0));
-    for(let k=0;k<n;k++){const t=T[Math.floor(r()*T.length)];log.push({n:t[0],min:t[1],who:t[2]==='Anyone'?people[Math.floor(r()*4)]:t[2],d:ymd(dayAgo(i))})}
+    for(let k=0;k<n;k++){const t=T[Math.floor(r()*T.length)];log.push({n:t[0],min:t[1],d:ymd(dayAgo(i))})}
   }
-  return {people,tasks,log,spinner:'Everyone'};
+  return {tasks,log};
 }
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&Array.isArray(v.tasks))return v}catch(e){}return null}
 let S=load()||seed();
@@ -202,7 +187,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 /* ---------- wheel ---------- */
 const rot=$('rot');let angle=0,spinning=false,picked=null,lastPool=[];
 $('bulbs').innerHTML=Array.from({length:24},(_,i)=>{const a=i*15*Math.PI/180;return `<circle class="bulb" cx="${200+186*Math.sin(a)}" cy="${200-186*Math.cos(a)}" r="2.6"/>`}).join('');
-const pool=()=>S.tasks.filter(t=>S.spinner==='Everyone'||t.who==='Anyone'||t.who===S.spinner);
+const pool=()=>S.tasks;
 const pt=(a,r)=>[200+r*Math.sin(a*Math.PI/180),200-r*Math.cos(a*Math.PI/180)];
 function color(i,n){let c=i%PAL.length;if(n>1&&i===n-1&&c===0)c=2;return PAL[c]}
 function drawWheel(){
@@ -230,10 +215,6 @@ function spin(){
 }
 $('spin').onclick=spin;
 
-function renderWho(){
-  $('who').innerHTML='<span>Who\'s spinning?</span>'+['Everyone',...S.people].map(p=>`<button class="chip" type="button" data-p="${esc(p)}" aria-pressed="${S.spinner===p}">${esc(p)}</button>`).join('');
-}
-$('who').onclick=e=>{const b=e.target.closest('[data-p]');if(!b||spinning)return;S.spinner=b.dataset.p;save();picked=null;stopTimer();renderWho();drawWheel();renderPanel()};
 
 /* ---------- timer ---------- */
 const timer={total:600,left:600,end:0,run:false,iv:0};
@@ -253,13 +234,13 @@ function renderPanel(){
   const p=$('panel'),P=pool();
   if(!picked){
     const mins=P.reduce((a,t)=>a+t.min,0);
-    p.innerHTML=`<div class="lbl">${S.spinner==='Everyone'?'The whole family':esc(S.spinner)+'\'s wheel'}</div><div class="task">Tap Spin to pick a task</div><p class="meta">The wheel chooses fairly at random. Once it stops you can set a timer and check the task off when it's done.</p>
+    p.innerHTML=`<div class="lbl">Your wheel</div><div class="task">Tap Spin to pick a task</div><p class="meta">The wheel chooses fairly at random. Once it stops you can set a timer and check the task off when it's done.</p>
     <div class="figs"><div><b>${P.length}</b><small>on the wheel</small></div><div><b>${mins}</b><small>minutes in all</small></div><div><b>${doneOn(today())}</b><small>done today</small></div></div>`;
     return;
   }
   const up=timer.left<=0;
   p.innerHTML=`<div class="lbl">The wheel picked</div><div class="task">${esc(picked.name)}</div>
-  <div class="meta">${picked.min} min estimate · ${picked.who==='Anyone'?'anyone can do it':'for '+esc(picked.who)}</div>
+  <div class="meta">${picked.min} min estimate${picked.rep?' · repeats':''}</div>
   <div class="timer"><div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--soft)" stroke-width="12"/><circle id="ring" cx="60" cy="60" r="52" fill="none" stroke="${up?'var(--red)':'var(--sky)'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" style="stroke-dashoffset:${326.7*(1-timer.left/timer.total)}"/></svg><div class="t" id="rt">${fmt(Math.ceil(timer.left))}</div></div>
   <div><div class="presets" id="pres">${[...new Set([picked.min,5,10,15,20,30])].sort((a,b)=>a-b).map(m=>`<button type="button" class="pre" data-m="${m}" aria-pressed="${timer.total===m*60}">${m}m</button>`).join('')}</div>
   <div class="row"><button class="btn" type="button" id="tgo">${timer.run?'Pause':timer.left<timer.total&&!up?'Resume':'Start timer'}</button><button class="link" type="button" id="trs">Reset</button></div>
@@ -275,8 +256,7 @@ function renderPanel(){
 }
 function checkOff(){
   const t=picked;if(!t)return;stopTimer();
-  const who=S.spinner!=='Everyone'?S.spinner:t.who!=='Anyone'?t.who:'Family';
-  S.log.push({n:t.name,min:t.min,who,d:today()});
+  S.log.push({n:t.name,min:t.min,d:today()});
   if(!t.rep)S.tasks=S.tasks.filter(x=>x.id!==t.id);
   save();picked=null;celebrate();drawWheel();renderPanel();renderAll();
   toast(`${t.name} checked off${t.rep?'':' and taken off the wheel'}`,null);
@@ -308,13 +288,11 @@ let editId=null;
 function renderTasks(){
   const n=S.tasks.length,mins=S.tasks.reduce((a,t)=>a+t.min,0);
   $('tsum').textContent=n?`${n} task${n===1?'':'s'}, about ${mins} minutes of work. Tasks marked "repeats" stay on the wheel after they're checked off.`:'No tasks yet. Add the first one below.';
-  $('twho').innerHTML=['Anyone',...S.people].map(p=>`<option>${esc(p)}</option>`).join('');
-  $('tlist').innerHTML=n?S.tasks.map((t,i)=>`<li><span class="dot" style="background:${color(i,n)[0]}"></span><div><b>${esc(t.name)}</b><small>${t.min} min · ${esc(t.who)}${t.rep?' · repeats':''}</small></div><div class="row"><button class="link" type="button" data-e="${t.id}">Edit</button><button class="link" type="button" data-d="${t.id}" style="color:var(--red)">Remove</button></div></li>`).join(''):'<li><span></span><small>Your list is empty.</small></li>';
-  $('ppl').innerHTML=S.people.map(p=>`<span class="pp">${esc(p)}<button type="button" data-rp="${esc(p)}" aria-label="Remove ${esc(p)}">×</button></span>`).join('');
+  $('tlist').innerHTML=n?S.tasks.map((t,i)=>`<li><span class="dot" style="background:${color(i,n)[0]}"></span><div><b>${esc(t.name)}</b><small>${t.min} min${t.rep?' · repeats':''}</small></div><div class="row"><button class="link" type="button" data-e="${t.id}">Edit</button><button class="link" type="button" data-d="${t.id}" style="color:var(--red)">Remove</button></div></li>`).join(''):'<li><span></span><small>Your list is empty.</small></li>';
 }
 $('tform').onsubmit=e=>{
   e.preventDefault();const name=$('tname').value.trim();if(!name)return;
-  const v={name,min:Math.max(1,Math.min(180,parseInt($('tmin').value)||10)),who:$('twho').value,rep:$('trep').checked};
+  const v={name,min:Math.max(1,Math.min(180,parseInt($('tmin').value)||10)),rep:$('trep').checked};
   if(editId){Object.assign(S.tasks.find(t=>t.id===editId)||{},v);editId=null}else S.tasks.push({id:++uid,...v});
   save();clearForm();renderAll();toast(`Saved "${name}"`,null);
 };
@@ -323,10 +301,8 @@ $('tcancel').onclick=clearForm;
 $('tlist').onclick=e=>{
   const d=e.target.closest('[data-d]'),ed=e.target.closest('[data-e]');
   if(d){const i=S.tasks.findIndex(t=>t.id==d.dataset.d),t=S.tasks[i];S.tasks.splice(i,1);save();renderAll();toast(`Removed "${t.name}"`,()=>{S.tasks.splice(i,0,t);save();renderAll()})}
-  if(ed){const t=S.tasks.find(x=>x.id==ed.dataset.e);editId=t.id;$('tname').value=t.name;$('tmin').value=t.min;$('twho').value=t.who;$('trep').checked=t.rep;$('tsave').textContent='Save changes';$('tcancel').hidden=false;$('tname').focus()}
+  if(ed){const t=S.tasks.find(x=>x.id==ed.dataset.e);editId=t.id;$('tname').value=t.name;$('tmin').value=t.min;$('trep').checked=t.rep;$('tsave').textContent='Save changes';$('tcancel').hidden=false;$('tname').focus()}
 };
-$('ppl').onclick=e=>{const b=e.target.closest('[data-rp]');if(!b)return;const p=b.dataset.rp;S.people=S.people.filter(x=>x!==p);S.tasks.forEach(t=>{if(t.who===p)t.who='Anyone'});if(S.spinner===p)S.spinner='Everyone';save();renderAll()};
-$('pform').onsubmit=e=>{e.preventDefault();const p=$('pname').value.trim();if(p&&!S.people.includes(p)&&p!=='Anyone'&&p!=='Everyone'){S.people.push(p);save();renderAll()}$('pname').value=''};
 let armed=false;
 $('reset').onclick=()=>{if(!armed){armed=true;$('reset').textContent='Tap again to reset everything';setTimeout(()=>{armed=false;$('reset').textContent='Reset sample data'},3000);return}S=seed();save();picked=null;armed=false;$('reset').textContent='Reset sample data';renderAll();toast('Sample data restored',null)};
 
@@ -346,10 +322,10 @@ function renderStats(){
   $('bars').style.cssText=gc;$('xl').style.cssText=gc;
   $('bars').innerHTML=counts.map((c,i)=>`<div class="bar${i===range-1?' today':''}" title="${keys[i]}: ${c}">${range===7||i===bi||i===range-1?`<em>${c}</em>`:''}<i style="height:${c/max*88}%;min-height:${c?4:0}px"></i></div>`).join('');
   $('xl').innerHTML=days.map((d,i)=>`<span>${range===7?(i===6?'Today':DN[d.getDay()]):(i===range-1?'Today':(range-1-i)%7===0?d.getDate()+'/'+(d.getMonth()+1):'')}</span>`).join('');
-  const byP={};S.log.filter(l=>set.has(l.d)).forEach(l=>byP[l.who]=(byP[l.who]||0)+1);
-  const pe=Object.entries(byP).sort((a,b)=>b[1]-a[1]),pm=Math.max(1,...pe.map(x=>x[1]));
+  const byP={};S.log.filter(l=>set.has(l.d)).forEach(l=>byP[l.n]=(byP[l.n]||0)+1);
+  const pe=Object.entries(byP).sort((a,b)=>b[1]-a[1]).slice(0,5),pm=Math.max(1,...pe.map(x=>x[1]));
   $('pbars').innerHTML=pe.length?pe.map(([p,c])=>`<div class="prow"><span>${esc(p)}</span><div class="tr"><i style="width:${c/pm*100}%"></i></div><span>${c}</span></div>`).join(''):'<p class="meta">Nothing checked off in this period yet.</p>';
-  $('recent').innerHTML=S.log.slice(-8).reverse().map(l=>`<li><span class="dot" style="background:var(--red)"></span><div><b>${esc(l.n)}</b><small>${esc(l.who)} · ${l.d===today()?'today':esc(l.d)}</small></div><span></span></li>`).join('')||'<li><span></span><small>Nothing yet.</small></li>';
+  $('recent').innerHTML=S.log.slice(-8).reverse().map(l=>`<li><span class="dot" style="background:var(--red)"></span><div><b>${esc(l.n)}</b><small>${l.d===today()?'today':esc(l.d)} · ${l.min||0} min</small></div><span></span></li>`).join('')||'<li><span></span><small>Nothing yet.</small></li>';
 }
 $('range').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;range=+b.dataset.r;[...$('range').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderStats()};
 
@@ -363,7 +339,7 @@ function route(){
 function renderAll(){
   if(picked&&!S.tasks.includes(picked))picked=null;
   $('todayTop').textContent=`${doneOn(today())} done today`;
-  renderWho();drawWheel();renderPanel();renderTasks();renderStats();
+  drawWheel();renderPanel();renderTasks();renderStats();
 }
 addEventListener('hashchange',route);
 renderAll();route();
