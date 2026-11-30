@@ -185,7 +185,7 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
       <label for="tmin">Minutes<input type="number" id="tmin" min="1" max="180" value="10" inputmode="numeric"></label>
     </div>
     <details class="opts" id="topts"><summary>Repeat <span id="optsum">One-time task</span></summary>
-    <label class="chk" for="trep" id="replbl"><input type="checkbox" id="trep"> Keep it on the wheel after it's done (repeats)</label>
+    <label class="chk" for="trep" id="replbl"><input type="checkbox" id="trep" checked> Repeats every day (after it's done, it's back tomorrow)</label>
     <fieldset class="days"><legend>Scheduled days (optional)</legend><div class="dayrow" id="tdays"></div><small class="meta" id="dayhint">Leave blank to keep it on the wheel every day. Pick days and it only shows up on those days, once each day.</small></fieldset>
     </details>
     <div class="row" style="margin-top:14px"><button class="big" id="tsave" type="submit" style="width:auto;padding:0 28px;font-size:16px;min-height:50px">Add task</button><button class="link" type="button" id="tcancel" hidden>Cancel edit</button></div>
@@ -255,7 +255,7 @@ const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const sched=t=>Array.isArray(t.days)&&t.days.length>0;
 const doneToday=t=>S.log.some(l=>l.id===t.id&&l.d===today());
 const snoozed=t=>t.snooze>Date.now();
-const dueToday=t=>!snoozed(t)&&(!sched(t)||((t.days.includes(new Date().getDay())||t.extra===today())&&!doneToday(t)));
+const dueToday=t=>!snoozed(t)&&(!sched(t)||t.days.includes(new Date().getDay())||t.extra===today())&&!((t.rep||sched(t))&&doneToday(t));
 const hm=ts=>new Date(ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 const tmrw=()=>{const d=new Date();d.setHours(24,0,0,0);return d};
 const snoozeText=t=>t.snooze>=tmrw().getTime()?'back tomorrow':'snoozed until '+hm(t.snooze);
@@ -370,7 +370,7 @@ function checkOff(){
   S.log.push({id:t.id,n:t.name,min:t.min,d:today(),...(act>=5?{act}:{})});
   if(!t.rep&&!sched(t))S.tasks=S.tasks.filter(x=>x.id!==t.id);
   save();picked=null;celebrate();drawWheel();renderPanel();renderAll();
-  toast(`${t.name} checked off${act>=5?` in ${minTxt(act/60)} (estimate ${t.min} min)`:''}${sched(t)?'. Back on '+dayText(t).replace('Every ','')+'.':t.rep?'':' and taken off the wheel'}`,null);
+  toast(`${t.name} checked off${act>=5?` in ${minTxt(act/60)} (estimate ${t.min} min)`:''}${sched(t)?'. Back on '+dayText(t).replace('Every ','')+'.':t.rep?'. Back tomorrow.':' and taken off the wheel'}`,null);
 }
 
 /* ---------- celebration ---------- */
@@ -400,7 +400,7 @@ function renderTasks(){
   const L=listAll(),n=L.length,mins=L.reduce((a,t)=>a+t.min,0),w=PLN[S.wheel].toLowerCase();
   $('thead').textContent=PLN[S.wheel]+' tasks';
   $('tsum').textContent=n?`${n} ${w} task${n===1?'':'s'}, about ${mins} minutes of work. New tasks go on the ${w} wheel. Scheduled tasks only show up on their days.`:`No ${w} tasks yet. Add the first one below.`;
-  $('tlist').innerHTML=n?L.map((t,i)=>`<li><span class="dot" style="background:${color(i,n)[0]}"></span><div><b>${esc(t.name)}${sched(t)?`<span class="tag">${dayText(t)}</span>`:''}</b><small>${t.min} min${(()=>{const a=(t.rep||sched(t))&&avgAct(t);return a?' · avg '+minTxt(a.m):''})()}${snoozed(t)?' · '+snoozeText(t):sched(t)?(doneToday(t)?' · done today':dueToday(t)?' · on today\'s wheel':' · not on today\'s wheel'):t.rep?' · repeats':''}</small></div><div class="acts"><button class="link" type="button" data-m="${t.id}">Move to ${S.wheel==='in'?'outdoor':'indoor'}</button><button class="link" type="button" data-e="${t.id}">Edit</button><button class="link" type="button" data-d="${t.id}" style="color:var(--red)">Remove</button></div></li>`).join(''):'<li><span></span><small>This list is empty.</small></li>';
+  $('tlist').innerHTML=n?L.map((t,i)=>`<li><span class="dot" style="background:${color(i,n)[0]}"></span><div><b>${esc(t.name)}${sched(t)?`<span class="tag">${dayText(t)}</span>`:''}</b><small>${t.min} min${(()=>{const a=(t.rep||sched(t))&&avgAct(t);return a?' · avg '+minTxt(a.m):''})()}${snoozed(t)?' · '+snoozeText(t):sched(t)?(doneToday(t)?' · done today':dueToday(t)?' · on today\'s wheel':' · not on today\'s wheel'):t.rep?(doneToday(t)?' · repeats · done today, back tomorrow':' · repeats'):''}</small></div><div class="acts"><button class="link" type="button" data-m="${t.id}">Move to ${S.wheel==='in'?'outdoor':'indoor'}</button><button class="link" type="button" data-e="${t.id}">Edit</button><button class="link" type="button" data-d="${t.id}" style="color:var(--red)">Remove</button></div></li>`).join(''):'<li><span></span><small>This list is empty.</small></li>';
 }
 $('qform').onsubmit=e=>{
   e.preventDefault();
@@ -476,6 +476,7 @@ addEventListener('hashchange',route);
 const tabsRO=new ResizeObserver(()=>{const h=document.querySelector('.tabs').offsetHeight;document.body.style.paddingBottom=(h+20)+'px';$('toast').style.bottom=(h+12)+'px'});
 tabsRO.observe(document.querySelector('.tabs'));
 if(!pool().length&&S.tasks.length)S.wheel=S.wheel==='in'?'out':'in';
+optSum();
 renderAll();
 const first=S.tasks.length?'wheel':'tasks';
 try{history.replaceState(null,'','#'+first)}catch(e){}
