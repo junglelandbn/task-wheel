@@ -89,6 +89,10 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
 .dayrow button[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#0b1a1f}
 .days small{display:block;font-size:13px}
 .tag{display:inline-block;font-size:12px;font-weight:800;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--sky) 22%,transparent);color:var(--sky);margin-left:6px;vertical-align:2px}
+.later{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.4fr);gap:6px;margin-top:14px}
+.later span{grid-column:1/-1;font-weight:700;font-size:14px;color:var(--mute)}
+.later button{min-height:40px;padding:4px 2px;white-space:nowrap;border-radius:999px;border:1px solid #3d3449;background:var(--soft);font-weight:700;font-size:14px}
+.later button:hover{border-color:var(--sky)}
 .acts{display:flex;flex-wrap:wrap;column-gap:14px;grid-column:2;margin-top:-6px;font-size:15px}
 #tlist li{grid-template-columns:16px minmax(0,1fr);row-gap:0}
 .acts .link:first-child{padding-left:0}
@@ -230,7 +234,11 @@ const PLN={in:'Indoor',out:'Outdoor'};
 const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const sched=t=>Array.isArray(t.days)&&t.days.length>0;
 const doneToday=t=>S.log.some(l=>l.id===t.id&&l.d===today());
-const dueToday=t=>!sched(t)||(t.days.includes(new Date().getDay())&&!doneToday(t));
+const snoozed=t=>t.snooze>Date.now();
+const dueToday=t=>!snoozed(t)&&(!sched(t)||((t.days.includes(new Date().getDay())||t.extra===today())&&!doneToday(t)));
+const hm=ts=>new Date(ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const tmrw=()=>{const d=new Date();d.setHours(24,0,0,0);return d};
+const snoozeText=t=>t.snooze>=tmrw().getTime()?'back tomorrow':'snoozed until '+hm(t.snooze);
 const dayText=t=>t.days.length===7?'Every day':t.days.length===1?'Every '+DAYS[t.days[0]]:[...t.days].sort().map(d=>DAYS[d]).join(', ');
 const listAll=()=>S.tasks.filter(t=>t.place===S.wheel);
 const pt=(a,r)=>[200+r*Math.sin(a*Math.PI/180),200-r*Math.cos(a*Math.PI/180)];
@@ -302,14 +310,23 @@ function renderPanel(){
   <div class="row"><button class="btn" type="button" id="tgo">${timer.run?'Pause':timer.left<timer.total&&!up?'Resume':'Start timer'}</button><button class="link" type="button" id="trs">Reset</button></div>
   ${up?'<p class="done-msg">Time\'s up! Finished?</p>':''}</div></div>
   <button class="big" type="button" id="check">Check it off</button>
-  <div class="row" style="justify-content:space-between"><button class="link" type="button" id="again">Spin again</button><button class="link" type="button" id="skip">Not now</button></div>`;
+  <div class="later" id="later"><span>Not now?</span><button type="button" data-s="30">30 min</button><button type="button" data-s="60">1 hr</button><button type="button" data-s="120">2 hr</button><button type="button" data-s="tmr">Tomorrow</button></div>
+  <div class="row"><button class="link" type="button" id="again">Spin again</button></div>`;
   $('pres').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;timer.total=b.dataset.m*60;resetTimer();renderPanel()};
   $('tgo').onclick=()=>{timer.run?(stopTimer(),renderPanel()):startTimer()};
   $('trs').onclick=()=>{resetTimer();renderPanel()};
   $('check').onclick=checkOff;
   $('again').onclick=()=>{picked=null;resetTimer();spin()};
-  $('skip').onclick=()=>{picked=null;resetTimer();renderPanel()};
+  $('later').onclick=e=>{const b=e.target.closest('[data-s]');if(b)snooze(picked,b.dataset.s)};
 }
+function snooze(t,how){
+  if(!t)return;const prev={snooze:t.snooze,extra:t.extra};
+  if(how==='tmr'){const d=tmrw();t.snooze=d.getTime();if(sched(t))t.extra=ymd(d)}else t.snooze=Date.now()+how*60000;
+  picked=null;resetTimer();save();renderAll();
+  toast(how==='tmr'?`"${t.name}" moved to tomorrow`:`"${t.name}" snoozed until ${hm(t.snooze)}`,()=>{t.snooze=prev.snooze;t.extra=prev.extra;save();renderAll()});
+}
+let poolSig='';
+setInterval(()=>{const sig=pool().map(t=>t.id).join();if(sig!==poolSig&&!spinning&&!picked){poolSig=sig;renderAll()}},20000);
 function checkOff(){
   const t=picked;if(!t)return;stopTimer();
   S.log.push({id:t.id,n:t.name,min:t.min,d:today()});
@@ -345,7 +362,7 @@ function renderTasks(){
   const L=listAll(),n=L.length,mins=L.reduce((a,t)=>a+t.min,0),w=PLN[S.wheel].toLowerCase();
   $('thead').textContent=PLN[S.wheel]+' tasks';
   $('tsum').textContent=n?`${n} ${w} task${n===1?'':'s'}, about ${mins} minutes of work. New tasks go on the ${w} wheel. Scheduled tasks only show up on their days.`:`No ${w} tasks yet. Add the first one below.`;
-  $('tlist').innerHTML=n?L.map((t,i)=>`<li><span class="dot" style="background:${color(i,n)[0]}"></span><div><b>${esc(t.name)}${sched(t)?`<span class="tag">${dayText(t)}</span>`:''}</b><small>${t.min} min${sched(t)?(doneToday(t)?' · done today':dueToday(t)?' · on today\'s wheel':' · not on today\'s wheel'):t.rep?' · repeats':''}</small></div><div class="acts"><button class="link" type="button" data-m="${t.id}">Move to ${S.wheel==='in'?'outdoor':'indoor'}</button><button class="link" type="button" data-e="${t.id}">Edit</button><button class="link" type="button" data-d="${t.id}" style="color:var(--red)">Remove</button></div></li>`).join(''):'<li><span></span><small>This list is empty.</small></li>';
+  $('tlist').innerHTML=n?L.map((t,i)=>`<li><span class="dot" style="background:${color(i,n)[0]}"></span><div><b>${esc(t.name)}${sched(t)?`<span class="tag">${dayText(t)}</span>`:''}</b><small>${t.min} min${snoozed(t)?' · '+snoozeText(t):sched(t)?(doneToday(t)?' · done today':dueToday(t)?' · on today\'s wheel':' · not on today\'s wheel'):t.rep?' · repeats':''}</small></div><div class="acts"><button class="link" type="button" data-m="${t.id}">Move to ${S.wheel==='in'?'outdoor':'indoor'}</button><button class="link" type="button" data-e="${t.id}">Edit</button><button class="link" type="button" data-d="${t.id}" style="color:var(--red)">Remove</button></div></li>`).join(''):'<li><span></span><small>This list is empty.</small></li>';
 }
 $('tform').onsubmit=e=>{
   e.preventDefault();const name=$('tname').value.trim();if(!name)return;
