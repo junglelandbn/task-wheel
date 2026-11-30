@@ -17,21 +17,22 @@
 :root{color-scheme:dark;--bg:#120f18;--ink:#f3eef7;--mute:#a59cb3;--red:#ff6b5a;--red2:#e5523f;--sun:#f4c065;--sky:#6fc3d6;--card:#1c1724;--line:#2f2839;--soft:#262031;--metal:#e9d9b4}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{height:100%}
+html{height:100%}
+body{min-height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 h1,h2,.disp{font-family:Unbounded,Manrope,system-ui,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.1;margin:0}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 .top{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);padding:calc(14px + env(safe-area-inset-top,0px)) max(5vw,16px) 14px;display:flex;align-items:center;gap:12px}
-.top h1{font-size:20px}.top h1 i{font-style:normal;color:var(--red)}
+.top h1{font-size:20px;white-space:nowrap}.top h1 i{font-style:normal;color:var(--red)}
 .top .sub{margin-left:auto;font-weight:700;font-size:14px;color:var(--mute);white-space:nowrap}
 .view{display:none}
 .view.on{display:block}
 .stage{background:radial-gradient(circle at 50% 34%,#3a2a55 0,#22193a 28%,var(--bg) 62%);color:var(--ink);padding:8px max(5vw,16px) 56px}
 .wrap{max-width:1100px;margin:0 auto}
 .wgrid{display:grid;gap:24px;align-items:center}
-.wheelbox{position:relative;width:min(88vw,470px,60svh);aspect-ratio:1;margin:0 auto}
+.wheelbox{position:relative;width:min(88vw,470px,50svh);aspect-ratio:1;margin:0 auto}
 .wheelbox svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #rot{transition:transform 4.8s cubic-bezier(.12,.62,.08,1);transform-origin:50% 50%}
 #rot.quick{transition:transform .7s cubic-bezier(.3,.7,.2,1)}
@@ -95,6 +96,7 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
 .sw{display:flex;align-items:baseline;gap:8px;margin:0 0 10px}
 .sw span{font-weight:700;font-size:14px;color:var(--mute)}
 .sw b{font-family:Unbounded,Manrope,sans-serif;font-weight:500;font-size:20px;font-variant-numeric:tabular-nums}
+.task.idle{font-size:clamp(18px,4.6vw,24px);margin-bottom:0}
 .avg{margin-top:4px;font-weight:600;color:var(--sky)}
 .avg small{color:var(--mute);font-weight:600}
 .qrow{display:flex;gap:8px;align-items:flex-end}
@@ -114,7 +116,7 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .seg button{min-height:42px;padding:4px 16px;border:0;background:var(--card);font-weight:800}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.placebar{display:flex;justify-content:center;margin:4px 0 22px}
+.placebar{display:flex;justify-content:center;margin:4px 0 18px}
 .place button{min-width:7em}
 .place button[data-pl=out][aria-pressed=true]{background:#2fcf8e;color:#04150d}
 .head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:end}
@@ -144,6 +146,7 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
 .stamp.go{animation:stamp 1.6s ease-out forwards}
 @keyframes stamp{0%{opacity:0;transform:translate(-50%,-50%) rotate(-6deg) scale(2.2)}15%{opacity:1;transform:translate(-50%,-50%) rotate(-6deg) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) rotate(-6deg) scale(1)}}
 @media(min-width:900px){.wgrid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.panel{margin:0}.stage{padding-bottom:40px}}
+@media(max-width:360px){.top h1{font-size:18px}.top .sub{display:none}.panel{padding:16px}.figs b{font-size:20px}}
 @media(max-width:600px){form .grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}form .grid .nm{grid-column:1/-1}.top h1{font-size:24px}}
 @media(prefers-reduced-motion:reduce){#rot{transition-duration:.2s}.spinning .bulb{animation:none}.stamp.go{animation-duration:.01s;opacity:1}}
 </style>
@@ -332,8 +335,7 @@ function renderPanel(){
   const p=$('panel'),P=pool();
   if(!picked){
     const mins=P.reduce((a,t)=>a+t.min,0);
-    p.innerHTML=`<div class="lbl">Your ${PLN[S.wheel].toLowerCase()} wheel</div><div class="task">Click Spin to pick a task</div><p class="meta">The wheel chooses fairly at random. Once it stops you can set a timer and check the task off when it's done.</p>
-    <div class="figs"><div><b>${P.length}</b><small>${PLN[S.wheel].toLowerCase()} tasks</small></div><div><b>${mins}</b><small>minutes in all</small></div><div><b>${doneOn(today())}</b><small>done today</small></div></div>`;
+    p.innerHTML=`<div class="lbl">Your ${PLN[S.wheel].toLowerCase()} wheel · click Spin or a task to start</div><div class="figs"><div><b>${P.length}</b><small>${PLN[S.wheel].toLowerCase()} tasks</small></div><div><b>${mins}</b><small>minutes in all</small></div><div><b>${doneOn(today())}</b><small>done today</small></div></div>`;
     return;
   }
   const up=timer.left<=0;
@@ -470,6 +472,9 @@ function renderAll(){
   drawWheel();renderPanel();renderTasks();renderStats();
 }
 addEventListener('hashchange',route);
+/* keep the page's bottom padding as tall as the tab bar, which grows with larger text settings */
+const tabsRO=new ResizeObserver(()=>{const h=document.querySelector('.tabs').offsetHeight;document.body.style.paddingBottom=(h+20)+'px';$('toast').style.bottom=(h+12)+'px'});
+tabsRO.observe(document.querySelector('.tabs'));
 if(!pool().length&&S.tasks.length)S.wheel=S.wheel==='in'?'out':'in';
 renderAll();
 const first=S.tasks.length?'wheel':'tasks';
