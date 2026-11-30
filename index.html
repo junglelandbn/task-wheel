@@ -236,6 +236,17 @@ const listAll=()=>S.tasks.filter(t=>t.place===S.wheel);
 const pt=(a,r)=>[200+r*Math.sin(a*Math.PI/180),200-r*Math.cos(a*Math.PI/180)];
 const PAL2=[['#2fcf8e','#04150d'],['#1f3f6e','#f3eef7'],['#f4c065','#1a1420'],['#2b7a5b','#f3eef7'],['#9fd86b','#14200a'],['#3a8fc4','#f3eef7']];
 function color(i,n){const P=S.wheel==='out'?PAL2:PAL;let c=i%P.length;if(n>1&&i===n-1&&c===0)c=2;return P[c]}
+/* fit a segment label: at each size try one line, then two lines, before shrinking; truncate only as a last resort */
+function fitLabel(name,seg,fs,room){
+  const W=(str,f)=>.56*f*str.length,half=Math.sin(Math.min(seg,180)*Math.PI/360);
+  const words=name.split(/\s+/);let split=null;
+  if(words.length>1){let best=1e9;for(let i=1;i<words.length;i++){const a=words.slice(0,i).join(' '),b=words.slice(i).join(' '),m=Math.max(a.length,b.length);if(m<best){best=m;split=[a,b]}}}
+  const twoOk=f=>{if(!split||seg<14)return false;const lw=Math.max(W(split[0],f),W(split[1],f));if(lw>room)return false;const rIn=Math.max(54,166-lw);return 2.3*f<=2*rIn*half};
+  for(let f=fs;f>=11;f-=.5){if(W(name,f)<=room)return {f,lines:[name]};if(twoOk(f))return {f,lines:split}}
+  const f=11,max=Math.floor(room/(.56*f));
+  if(split&&seg>=14){const cut=x=>x.length>max?x.slice(0,max-1)+'…':x;return {f,lines:[cut(split[0]),cut(split[1])]}}
+  return {f,lines:[name.length>max?name.slice(0,max-1)+'…':name]};
+}
 function drawWheel(){
   const P=pool();lastPool=P;const n=P.length;
   if(!n){rot.innerHTML='<circle cx="200" cy="200" r="178" fill="#262031"/><text x="200" y="130" text-anchor="middle" font-family="Manrope" font-weight="800" font-size="18" fill="#a59cb3">Nothing on this wheel today</text><text x="200" y="290" text-anchor="middle" font-family="Manrope" font-weight="700" font-size="15" fill="#a59cb3">Add some on the Tasks tab</text>';$('spin').disabled=true;return}
@@ -244,10 +255,9 @@ function drawWheel(){
   rot.innerHTML=P.map((t,i)=>{
     const [f,tc]=color(i,n),a0=i*seg,a1=a0+seg,[x0,y0]=pt(a0,178),[x1,y1]=pt(a1,178),c=a0+seg/2;
     const shape=n===1?`<circle cx="200" cy="200" r="178" fill="${f}"/>`:`<path d="M200 200L${x0} ${y0}A178 178 0 ${seg>180?1:0} 1 ${x1} ${y1}Z" fill="${f}" stroke="#0d0a12" stroke-opacity=".55" stroke-width="1.5"/>`;
-    const room=n<=2?130:112,f2=Math.max(11,Math.min(fs,room/(.56*t.name.length))),max=Math.floor(room/(.56*f2));
-    const label=t.name.length>max?t.name.slice(0,max-1)+'…':t.name;
+    const {f:f2,lines}=fitLabel(t.name,seg,fs,n<=2?130:112);
     const [px,py]=pt(a0,178);
-    return shape+`<circle cx="${px}" cy="${py}" r="3.6" fill="#e9d9b4" stroke="#0d0a12" stroke-width="1"/><text transform="rotate(${c-90} 200 200)" x="366" y="200" dy=".35em" text-anchor="end" font-family="Manrope,sans-serif" font-weight="700" font-size="${f2.toFixed(1)}" fill="${tc}">${esc(label)}</text>`;
+    return shape+`<circle cx="${px}" cy="${py}" r="3.6" fill="#e9d9b4" stroke="#0d0a12" stroke-width="1"/><text transform="rotate(${c-90} 200 200)" x="366" y="200" text-anchor="end" font-family="Manrope,sans-serif" font-weight="700" font-size="${f2.toFixed(1)}" fill="${tc}">${lines.length===1?`<tspan x="366" dy=".35em">${esc(lines[0])}</tspan>`:`<tspan x="366" dy="-.2em">${esc(lines[0])}</tspan><tspan x="366" dy="1.1em">${esc(lines[1])}</tspan>`}</text>`;
   }).join('');
 }
 function spin(){
