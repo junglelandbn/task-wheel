@@ -34,6 +34,9 @@ button{cursor:pointer}
 .wheelbox{position:relative;width:min(88vw,470px,60svh);aspect-ratio:1;margin:0 auto}
 .wheelbox svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #rot{transition:transform 4.8s cubic-bezier(.12,.62,.08,1);transform-origin:50% 50%}
+#rot.quick{transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+.segg{cursor:pointer;outline:none}
+.segg:hover path,.segg:focus-visible path{stroke:#fff;stroke-opacity:.9;stroke-width:2.5}
 .bulb{fill:#fff1cf;opacity:.85}
 .spinning .bulb:nth-child(odd){animation:blink .3s steps(1) infinite}
 @keyframes blink{50%{opacity:.25}}
@@ -89,6 +92,15 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
 .dayrow button[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#0b1a1f}
 .days small{display:block;font-size:13px}
 .tag{display:inline-block;font-size:12px;font-weight:800;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--sky) 22%,transparent);color:var(--sky);margin-left:6px;vertical-align:2px}
+.sw{display:flex;align-items:baseline;gap:8px;margin:0 0 10px}
+.sw span{font-weight:700;font-size:14px;color:var(--mute)}
+.sw b{font-family:Unbounded,Manrope,sans-serif;font-weight:500;font-size:20px;font-variant-numeric:tabular-nums}
+.avg{margin-top:4px;font-weight:600;color:var(--sky)}
+.avg small{color:var(--mute);font-weight:600}
+.qrow{display:flex;gap:8px;align-items:flex-end}
+.qrow input{flex:1}
+.qrow .btn{flex:none;background:#2fcf8e;border-color:#2fcf8e;color:#04150d}
+.qhint{display:block;font-size:13px;margin-top:6px}
 .later{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.4fr);gap:6px;margin-top:14px}
 .later span{grid-column:1/-1;font-weight:700;font-size:14px;color:var(--mute)}
 .later button{min-height:40px;padding:4px 2px;white-space:nowrap;border-radius:999px;border:1px solid #3d3449;background:var(--soft);font-weight:700;font-size:14px}
@@ -146,7 +158,7 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
       <div class="placebar"><div class="seg place" role="group" aria-label="Choose a wheel"><button type="button" data-pl="in">Indoor</button><button type="button" data-pl="out">Outdoor</button></div></div>
       <div class="wheelbox" id="wb">
         <svg viewBox="0 0 400 400" aria-hidden="true"><defs><linearGradient id="rimg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3d6"/><stop offset=".35" stop-color="#d9c194"/><stop offset=".6" stop-color="#8c7348"/><stop offset="1" stop-color="#e9d9b4"/></linearGradient><radialGradient id="shade" cx=".5" cy=".5" r=".5"><stop offset=".25" stop-color="#000" stop-opacity=".28"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset=".92" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient><linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><circle cx="200" cy="208" r="198" fill="#000" opacity=".45"/><circle cx="200" cy="200" r="199" fill="url(#rimg)"/><circle cx="200" cy="200" r="191" fill="#15111b"/><g id="bulbs"></g></svg>
-        <svg viewBox="0 0 400 400" id="rot" role="img" aria-label="Task wheel"></svg>
+        <svg viewBox="0 0 400 400" id="rot" role="group" aria-label="Task wheel. Click a task to start it."></svg>
         <svg class="pointer" viewBox="0 0 44 56" aria-hidden="true"><path d="M6 4h32L22 52z" fill="url(#rimg)" stroke="#0d0a12" stroke-width="3" stroke-linejoin="round"/><circle cx="22" cy="15" r="4.5" fill="#ff6b5a"/></svg>
         <svg viewBox="0 0 400 400" aria-hidden="true" style="pointer-events:none"><circle cx="200" cy="200" r="179" fill="url(#shade)"/><path d="M48 150A160 160 0 0 1 352 150A240 240 0 0 0 48 150Z" fill="url(#gloss)"/><circle cx="200" cy="200" r="179" fill="none" stroke="#0d0a12" stroke-width="2"/></svg>
         <button class="hub" id="spin">Spin</button>
@@ -159,6 +171,11 @@ input[type=text],input[type=number],select{display:block;width:100%;min-height:4
 <section class="view" id="v-tasks"><div class="page">
   <div class="head"><h2 id="thead">Indoor tasks</h2><div class="seg place" role="group" aria-label="Choose a list"><button type="button" data-pl="in">Indoor</button><button type="button" data-pl="out">Outdoor</button></div></div>
   <p class="meta" id="tsum"></p>
+  <form class="card" id="qform" autocomplete="off">
+    <label for="qadd">Quick add one-time tasks</label>
+    <div class="qrow"><input type="text" id="qadd" placeholder="Call the plumber, Return library books 15"><button class="btn" type="submit">Add</button></div>
+    <small class="meta qhint">Separate tasks with commas. End one with a number to set its minutes; otherwise it's 10.</small>
+  </form>
   <form class="card" id="tform" autocomplete="off">
     <div class="grid">
       <label class="nm" for="tname">Task<input type="text" id="tname" placeholder="e.g. Empty the dishwasher" maxlength="40" required></label>
@@ -216,7 +233,7 @@ function seed(){
   const log=[];
   for(let i=30;i>=0;i--){
     const n=i===0?2:Math.round(1+r()*3+(30-i)/12+(dayAgo(i).getDay()%6===0?1.5:0));
-    for(let k=0;k<n;k++){const t=T[Math.floor(r()*T.length)];log.push({n:t[0],min:t[1],d:ymd(dayAgo(i))})}
+    for(let k=0;k<n;k++){const t=T[Math.floor(r()*T.length)];log.push({n:t[0],min:t[1],d:ymd(dayAgo(i)),...(t[3]?{act:Math.round(t[1]*60*(.7+r()*.8))}:{})})}
   }
   return {tasks,log};
 }
@@ -265,7 +282,7 @@ function drawWheel(){
     const shape=n===1?`<circle cx="200" cy="200" r="178" fill="${f}"/>`:`<path d="M200 200L${x0} ${y0}A178 178 0 ${seg>180?1:0} 1 ${x1} ${y1}Z" fill="${f}" stroke="#0d0a12" stroke-opacity=".55" stroke-width="1.5"/>`;
     const {f:f2,lines}=fitLabel(t.name,seg,fs,n<=2?130:112);
     const [px,py]=pt(a0,178);
-    return shape+`<circle cx="${px}" cy="${py}" r="3.6" fill="#e9d9b4" stroke="#0d0a12" stroke-width="1"/><text transform="rotate(${c-90} 200 200)" x="366" y="200" text-anchor="end" font-family="Manrope,sans-serif" font-weight="700" font-size="${f2.toFixed(1)}" fill="${tc}">${lines.length===1?`<tspan x="366" dy=".35em">${esc(lines[0])}</tspan>`:`<tspan x="366" dy="-.2em">${esc(lines[0])}</tspan><tspan x="366" dy="1.1em">${esc(lines[1])}</tspan>`}</text>`;
+    return `<g class="segg" data-i="${i}" tabindex="0" role="button" aria-label="Start ${esc(t.name)}">`+shape+`<circle cx="${px}" cy="${py}" r="3.6" fill="#e9d9b4" stroke="#0d0a12" stroke-width="1"/><text transform="rotate(${c-90} 200 200)" x="366" y="200" text-anchor="end" font-family="Manrope,sans-serif" font-weight="700" font-size="${f2.toFixed(1)}" fill="${tc}">${lines.length===1?`<tspan x="366" dy=".35em">${esc(lines[0])}</tspan>`:`<tspan x="366" dy="-.2em">${esc(lines[0])}</tspan><tspan x="366" dy="1.1em">${esc(lines[1])}</tspan>`}</text></g>`;
   }).join('');
 }
 function spin(){
@@ -275,22 +292,39 @@ function spin(){
   const target=((360-c)%360+360)%360;
   angle+=360*6+((target-angle%360)+360)%360;
   rot.style.transform=`rotate(${angle}deg)`;
-  setTimeout(()=>{spinning=false;$('spin').disabled=false;$('wb').classList.remove('spinning');picked=P[idx];timer.total=picked.min*60;resetTimer();renderPanel()},RM?250:4900);
+  setTimeout(()=>{spinning=false;$('spin').disabled=false;$('wb').classList.remove('spinning');picked=P[idx];chosen=false;timer.total=picked.min*60;resetTimer();renderPanel()},RM?250:4900);
 }
 $('spin').onclick=spin;
+let chosen=false;
+function choose(idx){
+  const P=lastPool;if(spinning||!P[idx])return;
+  stopTimer();spinning=true;$('spin').disabled=true;
+  const seg=360/P.length,target=((360-(idx*seg+seg/2))%360+360)%360;
+  angle+=((target-angle%360)+360)%360;
+  rot.classList.add('quick');rot.style.transform=`rotate(${angle}deg)`;
+  setTimeout(()=>{rot.classList.remove('quick');spinning=false;$('spin').disabled=false;picked=P[idx];chosen=true;timer.total=picked.min*60;resetTimer();renderPanel();if(innerWidth<900)$('panel').scrollIntoView({behavior:'smooth',block:'start'})},RM?50:720);
+}
+rot.onclick=e=>{const g=e.target.closest('[data-i]');if(g)choose(+g.dataset.i)};
+rot.onkeydown=e=>{if(e.key!=='Enter'&&e.key!==' ')return;const g=e.target.closest('[data-i]');if(g){e.preventDefault();choose(+g.dataset.i)}};
 
 
 /* ---------- timer ---------- */
-const timer={total:600,left:600,end:0,run:false,iv:0};
+const timer={total:600,left:600,end:0,run:false,iv:0,swAcc:0,swStart:0,swRun:false};
+const swSec=()=>(timer.swAcc+(timer.swRun?Date.now()-timer.swStart:0))/1000;
+const active=()=>timer.run||timer.swRun;
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function tick(){
-  if(timer.run){timer.left=Math.max(0,(timer.end-Date.now())/1000);if(timer.left<=0){timer.run=false;clearInterval(timer.iv);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}renderPanel();return}}
-  const r=$('ring'),t=$('rt');if(!r)return;
-  r.style.strokeDashoffset=326.7*(1-timer.left/timer.total);t.textContent=fmt(Math.ceil(timer.left));
+  if(timer.run){timer.left=Math.max(0,(timer.end-Date.now())/1000);if(timer.left<=0){timer.run=false;if(!timer.swRun)clearInterval(timer.iv);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}renderPanel();return}}
+  const r=$('ring'),t=$('rt'),w=$('swt');if(!r)return;
+  r.style.strokeDashoffset=326.7*(1-timer.left/timer.total);t.textContent=fmt(Math.ceil(timer.left));if(w)w.textContent=fmt(swSec());
 }
-function startTimer(){if(timer.left<=0)timer.left=timer.total;timer.end=Date.now()+timer.left*1000;timer.run=true;clearInterval(timer.iv);timer.iv=setInterval(tick,250);renderPanel()}
-function stopTimer(){if(timer.run){timer.left=Math.max(0,(timer.end-Date.now())/1000)}timer.run=false;clearInterval(timer.iv)}
-function resetTimer(){stopTimer();timer.left=timer.total}
+/* the timer counts down the estimate; the stopwatch counts up the real time. Start and pause move them together. */
+function startTimer(){const now=Date.now();if(timer.left>0){timer.end=now+timer.left*1000;timer.run=true}if(!timer.swRun){timer.swStart=now;timer.swRun=true}clearInterval(timer.iv);timer.iv=setInterval(tick,250);renderPanel()}
+function stopTimer(){const now=Date.now();if(timer.run)timer.left=Math.max(0,(timer.end-now)/1000);timer.run=false;if(timer.swRun){timer.swAcc+=now-timer.swStart;timer.swRun=false}clearInterval(timer.iv)}
+function resetTimer(){stopTimer();timer.left=timer.total;timer.swAcc=0}
+function setTotal(m){timer.total=m*60;timer.left=timer.total;if(timer.run)timer.end=Date.now()+timer.left*1000;renderPanel()}
+function avgAct(t){const a=S.log.filter(l=>l.act&&(l.id===t.id||(l.id==null&&l.n===t.name)));return a.length?{m:a.reduce((x,l)=>x+l.act,0)/a.length/60,n:a.length}:null}
+const minTxt=m=>m<1?'under 1 min':Math.round(m)+' min';
 
 /* ---------- panel ---------- */
 const doneOn=d=>S.log.filter(l=>l.d===d).length;
@@ -303,17 +337,19 @@ function renderPanel(){
     return;
   }
   const up=timer.left<=0;
-  p.innerHTML=`<div class="lbl">The wheel picked</div><div class="task">${esc(picked.name)}</div>
+  p.innerHTML=`<div class="lbl">${chosen?'You picked':'The wheel picked'}</div><div class="task">${esc(picked.name)}</div>
   <div class="meta">${picked.min} min estimate${sched(picked)?' · '+dayText(picked):picked.rep?' · repeats':''}</div>
+  ${(()=>{const a=(picked.rep||sched(picked))&&avgAct(picked);return a?`<div class="avg">Usually takes <b>${minTxt(a.m)}</b> <small>(average of ${a.n} time${a.n===1?'':'s'})</small></div>`:''})()}
   <div class="timer"><div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--soft)" stroke-width="12"/><circle id="ring" cx="60" cy="60" r="52" fill="none" stroke="${up?'var(--red)':'var(--sky)'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" style="stroke-dashoffset:${326.7*(1-timer.left/timer.total)}"/></svg><div class="t" id="rt">${fmt(Math.ceil(timer.left))}</div></div>
   <div><div class="presets" id="pres">${[...new Set([picked.min,5,10,15,20,30])].sort((a,b)=>a-b).map(m=>`<button type="button" class="pre" data-m="${m}" aria-pressed="${timer.total===m*60}">${m}m</button>`).join('')}</div>
-  <div class="row"><button class="btn" type="button" id="tgo">${timer.run?'Pause':timer.left<timer.total&&!up?'Resume':'Start timer'}</button><button class="link" type="button" id="trs">Reset</button></div>
-  ${up?'<p class="done-msg">Time\'s up! Finished?</p>':''}</div></div>
+  <div class="sw"><span>Stopwatch</span><b id="swt">${fmt(swSec())}</b></div>
+  <div class="row"><button class="btn" type="button" id="tgo">${active()?'Pause':swSec()>0?'Resume':'Start timer'}</button><button class="link" type="button" id="trs">Reset</button></div>
+  ${up?`<p class="done-msg">Time's up!${timer.swRun?' Stopwatch still running.':''}</p>`:''}</div></div>
   <button class="big" type="button" id="check">Check it off</button>
   <div class="later" id="later"><span>Not now?</span><button type="button" data-s="30">30 min</button><button type="button" data-s="60">1 hr</button><button type="button" data-s="120">2 hr</button><button type="button" data-s="tmr">Tomorrow</button></div>
   <div class="row"><button class="link" type="button" id="again">Spin again</button></div>`;
-  $('pres').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;timer.total=b.dataset.m*60;resetTimer();renderPanel()};
-  $('tgo').onclick=()=>{timer.run?(stopTimer(),renderPanel()):startTimer()};
+  $('pres').onclick=e=>{const b=e.target.closest('[data-m]');if(b)setTotal(+b.dataset.m)};
+  $('tgo').onclick=()=>{active()?(stopTimer(),renderPanel()):startTimer()};
   $('trs').onclick=()=>{resetTimer();renderPanel()};
   $('check').onclick=checkOff;
   $('again').onclick=()=>{picked=null;resetTimer();spin()};
@@ -328,11 +364,11 @@ function snooze(t,how){
 let poolSig='';
 setInterval(()=>{const sig=pool().map(t=>t.id).join();if(sig!==poolSig&&!spinning&&!picked){poolSig=sig;renderAll()}},20000);
 function checkOff(){
-  const t=picked;if(!t)return;stopTimer();
-  S.log.push({id:t.id,n:t.name,min:t.min,d:today()});
+  const t=picked;if(!t)return;stopTimer();const act=Math.round(swSec());
+  S.log.push({id:t.id,n:t.name,min:t.min,d:today(),...(act>=5?{act}:{})});
   if(!t.rep&&!sched(t))S.tasks=S.tasks.filter(x=>x.id!==t.id);
   save();picked=null;celebrate();drawWheel();renderPanel();renderAll();
-  toast(`${t.name} checked off${sched(t)?'. Back on '+dayText(t).replace('Every ','')+'.':t.rep?'':' and taken off the wheel'}`,null);
+  toast(`${t.name} checked off${act>=5?` in ${minTxt(act/60)} (estimate ${t.min} min)`:''}${sched(t)?'. Back on '+dayText(t).replace('Every ','')+'.':t.rep?'':' and taken off the wheel'}`,null);
 }
 
 /* ---------- celebration ---------- */
@@ -362,8 +398,14 @@ function renderTasks(){
   const L=listAll(),n=L.length,mins=L.reduce((a,t)=>a+t.min,0),w=PLN[S.wheel].toLowerCase();
   $('thead').textContent=PLN[S.wheel]+' tasks';
   $('tsum').textContent=n?`${n} ${w} task${n===1?'':'s'}, about ${mins} minutes of work. New tasks go on the ${w} wheel. Scheduled tasks only show up on their days.`:`No ${w} tasks yet. Add the first one below.`;
-  $('tlist').innerHTML=n?L.map((t,i)=>`<li><span class="dot" style="background:${color(i,n)[0]}"></span><div><b>${esc(t.name)}${sched(t)?`<span class="tag">${dayText(t)}</span>`:''}</b><small>${t.min} min${snoozed(t)?' · '+snoozeText(t):sched(t)?(doneToday(t)?' · done today':dueToday(t)?' · on today\'s wheel':' · not on today\'s wheel'):t.rep?' · repeats':''}</small></div><div class="acts"><button class="link" type="button" data-m="${t.id}">Move to ${S.wheel==='in'?'outdoor':'indoor'}</button><button class="link" type="button" data-e="${t.id}">Edit</button><button class="link" type="button" data-d="${t.id}" style="color:var(--red)">Remove</button></div></li>`).join(''):'<li><span></span><small>This list is empty.</small></li>';
+  $('tlist').innerHTML=n?L.map((t,i)=>`<li><span class="dot" style="background:${color(i,n)[0]}"></span><div><b>${esc(t.name)}${sched(t)?`<span class="tag">${dayText(t)}</span>`:''}</b><small>${t.min} min${(()=>{const a=(t.rep||sched(t))&&avgAct(t);return a?' · avg '+minTxt(a.m):''})()}${snoozed(t)?' · '+snoozeText(t):sched(t)?(doneToday(t)?' · done today':dueToday(t)?' · on today\'s wheel':' · not on today\'s wheel'):t.rep?' · repeats':''}</small></div><div class="acts"><button class="link" type="button" data-m="${t.id}">Move to ${S.wheel==='in'?'outdoor':'indoor'}</button><button class="link" type="button" data-e="${t.id}">Edit</button><button class="link" type="button" data-d="${t.id}" style="color:var(--red)">Remove</button></div></li>`).join(''):'<li><span></span><small>This list is empty.</small></li>';
 }
+$('qform').onsubmit=e=>{
+  e.preventDefault();
+  const items=$('qadd').value.split(',').map(x=>x.trim()).filter(Boolean);if(!items.length)return;
+  items.forEach(x=>{const m=x.match(/^(.*?)\s+(\d{1,3})\s*(?:m|min|mins|minutes)?$/i);const name=(m?m[1]:x).trim().slice(0,40),min=m?Math.max(1,Math.min(180,+m[2])):10;if(name)S.tasks.push({id:++uid,name,min,place:S.wheel,rep:false,days:[]})});
+  $('qadd').value='';save();renderAll();toast(`Added ${items.length} task${items.length===1?'':'s'} to the ${PLN[S.wheel].toLowerCase()} wheel`,null);
+};
 $('tform').onsubmit=e=>{
   e.preventDefault();const name=$('tname').value.trim();if(!name)return;
   const v={name,min:Math.max(1,Math.min(180,parseInt($('tmin').value)||10)),rep:$('trep').checked,days:selDays()};if(v.days.length)v.rep=true;
